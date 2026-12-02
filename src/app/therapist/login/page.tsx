@@ -99,6 +99,9 @@ export default function TherapistLoginPage() {
           >
             {loading ? "Authenticating..." : "Login to Portal"}
           </button>
+          {email.trim() && !email.trim().toLowerCase().endsWith(".invalid") && (
+            <Link href="/therapist/forgot-password" className="block text-center text-sm font-semibold text-ocean underline">Forgot password?</Link>
+          )}
         </form>
 
         <div className="mt-8 border-t border-ocean/10 pt-4 flex justify-between text-xs text-ink-muted font-medium">

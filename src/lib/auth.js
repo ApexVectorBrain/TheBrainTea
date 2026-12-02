@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/db";
 
 // Resolve the JWT signing secret, failing CLOSED in production. If a live
 // deployment forgets NEXTAUTH_SECRET, we must NOT fall back to a hardcoded
@@ -67,11 +68,18 @@ export async function getSession(request) {
   if (!token) return null;
 
   const decoded = verifyToken(token);
-  if (!decoded) return null;
+  if (!decoded || typeof decoded.userId !== "string" || !decoded.userId || (decoded.sessionVersion != null && (!Number.isInteger(decoded.sessionVersion) || decoded.sessionVersion < 0))) return null;
+
+  // Password resets and first-time email changes revoke older sessions.
+  const user = await prisma.user.findUnique({
+    where: { id: decoded.userId },
+    select: { email: true, role: true, sessionVersion: true },
+  });
+  if (!user || user.role !== decoded.role || user.sessionVersion !== (decoded.sessionVersion ?? 0)) return null;
 
   return {
     userId: decoded.userId,
-    email: decoded.email,
-    role: decoded.role,
+    email: user.email,
+    role: user.role,
   };
 }

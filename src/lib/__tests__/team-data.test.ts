@@ -143,19 +143,33 @@ describe("public practitioner roster", () => {
     ).toMatchObject({ exclusiveServiceSlug: "individual-counselling" });
   });
 
-  it("uses the supplied psychologist title for every practitioner", () => {
+  it("uses a supplied professional title for every practitioner", () => {
     expect(
       TEAM.every(({ role }) =>
-        ["Counselling Psychologist", "Clinical Psychologist"].some((title) =>
+        ["Counselling Psychologist", "Clinical Psychologist", "Consultant Psychiatrist"].some((title) =>
           role.includes(title),
         ),
       ),
     ).toBe(true);
   });
 
-  it("provisions every public team member in the database roster", () => {
+  it("keeps public and database roster identifiers aligned", () => {
     expect(publicRoster.databaseRosterSlugs).toEqual(
       TEAM.map(({ slug }) => slug),
     );
+  });
+
+  it("shows Dr. Apoorva Aggarwal's supplied qualifications and portrait", () => {
+    const apoorva = TEAM.find(({ slug }) => slug === "apoorva-aggarwal");
+    expect(apoorva).toMatchObject({
+      name: "Dr. Apoorva Aggarwal",
+      role: "Consultant Psychiatrist",
+      photo: "/team/apoorva-aggarwal.jpg",
+      qualification: "MBBS · MD Psychiatry",
+    });
+    expect(apoorva?.specialisations).toContain("Depression");
+    expect(apoorva?.approaches).toContain("Medication");
+    expect(apoorva).not.toHaveProperty("fee");
+    expect(apoorva).not.toHaveProperty("languages");
   });
 });

@@ -74,11 +74,12 @@ const createSchema = z.object({
     .max(80)
     .regex(/^[a-z0-9-]+$/, "Lowercase letters, digits and hyphens only"),
   bio: z.string().min(1).max(5000),
-  photo: httpUrl.optional(),
-  feeRupees: z.number().positive(),
+  photo: z.union([httpUrl, z.string().regex(/^\/team\/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp)$/i)]).optional(),
+  feeRupees: z.number().nonnegative(),
   commissionBps: z.number().int().nullable().optional(),
   email: z.string().email().optional(),
   password: z.string().min(10).max(100).optional(),
+  mustSetEmail: z.boolean().default(false),
   status: z.enum(["PENDING", "APPROVED", "SUSPENDED"]).default("PENDING"),
   serviceIds: z.array(z.string().min(1)).optional(),
 });
@@ -95,6 +96,15 @@ export const POST = handleApi(async (request: Request) => {
       "A password is required when creating a login for the consultant",
     );
   }
+  if (body.feeRupees === 0 && (body.status !== "PENDING" || (body.serviceIds?.length ?? 0) > 0)) {
+    throw badRequest("A fee is required before approving or assigning services.");
+  }
+  if (body.mustSetEmail && (!body.email?.toLowerCase().endsWith(".invalid") || !body.password || body.password.length < 16)) {
+    throw badRequest("Email setup requires a placeholder .invalid email and a password of at least 16 characters.");
+  }
+  if (!body.mustSetEmail && body.email?.toLowerCase().endsWith(".invalid")) {
+    throw badRequest("Placeholder email requires first-time email setup.");
+  }
 
   const therapist = await prisma.$transaction(async (tx) => {
     let userId: string | null = null;
@@ -104,6 +114,7 @@ export const POST = handleApi(async (request: Request) => {
           email: body.email.toLowerCase(),
           passwordHash: await hashPassword(body.password),
           role: "THERAPIST",
+          mustSetEmail: body.mustSetEmail,
         },
       });
       userId = user.id;

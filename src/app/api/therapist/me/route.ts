@@ -8,7 +8,7 @@ export const GET = handleApi(async (request: Request) => {
 
   const therapist = await prisma.therapist.findUnique({
     where: { id: therapistId },
-    include: { user: { select: { email: true } } },
+    include: { user: { select: { email: true, mustSetEmail: true } } },
   });
   if (!therapist) throw notFound("Consultant profile not found");
 
@@ -20,6 +20,7 @@ export const GET = handleApi(async (request: Request) => {
       id: therapist.id,
       name: therapist.name,
       email: therapist.user?.email ?? session.email,
+      mustSetEmail: therapist.user?.mustSetEmail ?? false,
       slug: therapist.slug,
       photo: therapist.photo,
       bio: therapist.bio,

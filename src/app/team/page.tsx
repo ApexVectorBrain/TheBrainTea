@@ -10,9 +10,9 @@ import { formatINR } from "@/lib/format";
 import { SITE_TAGLINE } from "@/lib/site";
 
 export const metadata = {
-  title: "Our Psychologists in Pune | The Brain Tea",
+  title: "Our Mental Health Professionals | The Brain Tea, Pune",
   description:
-    "Meet the psychologists at The Brain Tea, their qualifications, areas of focus, languages and approach to care.",
+    "Meet the psychologists and psychiatrist at The Brain Tea, their qualifications, areas of focus and approach to care.",
 };
 
 export const dynamic = "force-dynamic";

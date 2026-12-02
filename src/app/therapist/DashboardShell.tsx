@@ -40,7 +40,8 @@ export default function TherapistLayout({
   const pathname = usePathname();
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(true);
-  const isLoginPage = pathname === "/therapist/login";
+  const [mustSetEmail, setMustSetEmail] = useState(false);
+  const isLoginPage = ["/therapist/login", "/therapist/forgot-password", "/therapist/reset-password", "/therapist/verify-email"].includes(pathname);
 
   useEffect(() => {
     if (isLoginPage) return;
@@ -53,6 +54,7 @@ export default function TherapistLayout({
         }
         const data = await res.json();
         setName(data.consultant?.name || data.user?.email || "");
+        setMustSetEmail(Boolean(data.consultant?.mustSetEmail));
       } catch (err) {
         console.error(err);
         router.push("/therapist/login");
@@ -143,6 +145,11 @@ export default function TherapistLayout({
       </aside>
 
       <main className="flex-grow p-4 md:p-10 overflow-y-auto w-full max-w-7xl mx-auto">
+        {mustSetEmail && pathname !== "/therapist/setup-email" && (
+          <div role="status" className="mb-6 rounded-xl border border-ocean/30 bg-surface p-4 text-sm text-ocean-deep">
+            Verify your email to enable Google Calendar and password recovery. <Link className="font-bold underline" href="/therapist/setup-email">Set your email</Link>
+          </div>
+        )}
         {children}
       </main>
     </div>

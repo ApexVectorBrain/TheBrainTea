@@ -20,6 +20,7 @@ interface Consultant {
   feeMinor: number;
   status: string;
   effectiveCommissionBps: number;
+  mustSetEmail: boolean;
 }
 
 export default function TherapistProfilePage() {
@@ -140,7 +141,7 @@ export default function TherapistProfilePage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to change password");
-      setPasswordNotice("Password changed.");
+      setPasswordNotice("Password changed. Please sign in again.");
       setCurrentPassword("");
       setNewPassword("");
     } catch (err) {
@@ -231,6 +232,9 @@ export default function TherapistProfilePage() {
             </div>
           </Panel>
 
+          {consultant.mustSetEmail ? (
+            <Panel title="Account setup"><p className="text-sm">Verify your email before changing your password or connecting Google Calendar.</p><a href="/therapist/setup-email" className="text-sm font-bold text-ocean underline">Set your email</a></Panel>
+          ) : <>
           <Panel title="Change Password">
             <div className="max-w-sm space-y-4 font-dmsans">
               <ErrorNote message={passwordError} />
@@ -329,6 +333,7 @@ export default function TherapistProfilePage() {
               )}
             </div>
           </Panel>
+          </>}
         </>
       )}
     </div>

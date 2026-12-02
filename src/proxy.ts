@@ -98,7 +98,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Login pages must remain reachable before a session exists.
-  if (pathname === "/admin/login" || pathname === "/therapist/login") {
+  if (["/admin/login", "/therapist/login", "/therapist/forgot-password", "/therapist/reset-password", "/therapist/verify-email"].includes(pathname)) {
     return NextResponse.next();
   }
 

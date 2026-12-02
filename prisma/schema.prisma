@@ -23,11 +23,30 @@ model User {
   id           String     @id @default(uuid())
   email        String     @unique
   passwordHash String
+  mustSetEmail Boolean    @default(false)
+  sessionVersion Int      @default(0)
   role         String // "ADMIN" | "THERAPIST"
   therapist    Therapist?
+  accountTokens AccountToken[]
   auditLogs    AuditLog[]
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+}
+
+// Only SHA-256 digests of email-verification and password-reset links are stored.
+model AccountToken {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose     String
+  tokenHash   String    @unique
+  userVersion Int
+  targetEmail String?
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, purpose])
 }
 
 model Therapist {

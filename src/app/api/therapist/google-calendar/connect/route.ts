@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { recordAudit } from "@/server/audit";
 import { requireTherapist } from "@/server/http";
+import { prisma } from "@/lib/db";
 import {
   createGoogleOAuthState,
   googleAuthorizationUrl,
@@ -11,6 +12,10 @@ import {
 export async function GET(request: Request) {
   try {
     const { session, therapistId } = await requireTherapist(request);
+    const account = await prisma.user.findUnique({ where: { id: session.userId }, select: { mustSetEmail: true } });
+    if (!account || account.mustSetEmail) {
+      return NextResponse.redirect(new URL("/therapist/setup-email", request.url));
+    }
     if (!isGoogleCalendarConfigured()) {
       return NextResponse.redirect(new URL("/therapist/profile?googleCalendar=not-configured", request.url));
     }

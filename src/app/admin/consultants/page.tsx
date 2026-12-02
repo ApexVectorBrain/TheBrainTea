@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { formatINR, formatDate, formatDateTime, titleCase } from "@/lib/format";
+import { TEAM } from "@/lib/team-data";
 import {
   ErrorNote,
   Field,
@@ -139,6 +140,10 @@ export default function AdminConsultantsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [newSlug, setNewSlug] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createNotice, setCreateNotice] = useState("");
 
   const fetchRows = useCallback(async () => {
     setLoading(true);
@@ -178,6 +183,36 @@ export default function AdminConsultantsPage() {
       </div>
 
       <ErrorNote message={error} />
+
+      <Panel title="Create consultant account" subtitle="Create a pending login for a public practitioner. Set their fee, services and schedule before approval.">
+        <form className="max-w-lg space-y-4" onSubmit={async (event) => {
+          event.preventDefault(); setError(""); setCreateNotice("");
+          const member = TEAM.find((person) => person.slug === newSlug);
+          if (!member) { setError("Choose a practitioner."); return; }
+          setCreating(true);
+          try {
+            const response = await fetch("/api/admin/consultants", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: member.name, slug: member.slug, bio: member.intro.join("\n\n"), photo: member.photo, feeRupees: 0, email: `${member.slug}@placeholder.invalid`, password: newPassword, mustSetEmail: true, status: "PENDING", serviceIds: [] }) });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Could not create the account.");
+            setCreateNotice(`Account created. Temporary login: ${member.slug}@placeholder.invalid`);
+            setNewPassword(""); setNewSlug(""); await fetchRows();
+          } catch (err) { setError(err instanceof Error ? err.message : "Could not create the account."); }
+          finally { setCreating(false); }
+        }}>
+          <label className="block text-sm font-semibold">Practitioner
+            <select value={newSlug} onChange={(event) => setNewSlug(event.target.value)} required className={inputClass}>
+              <option value="">Choose a practitioner</option>
+              {TEAM.filter((person) => !rows.some((row) => row.slug === person.slug || (person.slug === "madhumati-dhumak" && row.slug === "dr-madhumati-dhumak"))).map((person) => <option key={person.slug} value={person.slug}>{person.name}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">Temporary password
+            <input type="password" autoComplete="new-password" minLength={16} maxLength={100} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className={inputClass} />
+          </label>
+          <p className="text-sm text-ink-muted">The practitioner verifies their own email after signing in. Share the temporary password privately.</p>
+          {createNotice && <p role="status" className="text-sm text-emerald-700">{createNotice}</p>}
+          <button type="submit" disabled={creating || loading} className="rounded-full bg-ocean px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">{creating ? "Creating..." : "Create pending account"}</button>
+        </form>
+      </Panel>
 
       <Panel
         title="Practice Roster"

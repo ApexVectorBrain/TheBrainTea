@@ -197,6 +197,40 @@ export const TEAM: TeamMember[] = [
       "For me therapy isn't about changing who you are. It's about helping you understand yourself better and making life more easier and manageable to you.",
     ],
   },
+  {
+    slug: "apoorva-aggarwal",
+    name: "Dr. Apoorva Aggarwal",
+    role: "Consultant Psychiatrist",
+    photo: "/team/apoorva-aggarwal.jpg",
+    photoPosition: "50% 35%",
+    qualification: "MBBS · MD Psychiatry",
+    approaches: [
+      "Medication",
+      "Supportive Counselling",
+      "Lifestyle Modifications",
+    ],
+    specialisations: [
+      "Depression",
+      "Anxiety",
+      "Sleep Difficulties",
+      "Psychosis",
+      "OCD",
+      "Addictions",
+      "Behavioural Issues",
+      "ADHD",
+      "Bipolar Affective Disorder",
+      "Schizophrenia",
+      "Autism",
+      "Child-Related Issues",
+      "Personality Issues",
+      "Stress",
+      "Relationship Issues",
+    ],
+    intro: [
+      "Dr. Apoorva Aggarwal is a consultant psychiatrist who takes a holistic approach to stress and brain-related concerns. She believes medication and therapy each have a role in care, and begins by understanding the problem before developing a structured plan that may involve either or both.",
+      "Her clinical approach is structured and evidence-based, with attention to underlying patterns as well as symptom management. She aims to provide care that is warm, individualised, practical and grounded.",
+    ],
+  },
 ];
 
 export function getTeamMemberBySlug(slug: string) {

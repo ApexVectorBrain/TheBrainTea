@@ -133,6 +133,7 @@ export async function POST(request) {
       userId: user.id,
       email: user.email,
       role: user.role,
+      sessionVersion: user.sessionVersion,
     });
 
     const response = NextResponse.json({

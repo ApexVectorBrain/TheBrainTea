@@ -17,7 +17,7 @@ import { httpUrl } from "@/server/validation";
 
 const patchSchema = z.object({
   bio: z.string().min(1).max(5000).optional(),
-  photo: httpUrl.nullable().optional(),
+  photo: z.union([httpUrl, z.string().regex(/^\/team\/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp)$/i)]).nullable().optional(),
   currentPassword: z.string().optional(),
   newPassword: z.string().min(10).max(100).optional(),
 });
@@ -44,6 +44,7 @@ export const PATCH = handleApi(async (request: Request) => {
     if (body.newPassword && body.currentPassword) {
       const user = await tx.user.findUnique({ where: { id: session.userId } });
       if (!user) throw forbidden();
+      if (user.mustSetEmail) throw forbidden("Verify your email before changing your password");
       const valid = await comparePasswords(
         body.currentPassword,
         user.passwordHash,
@@ -51,7 +52,7 @@ export const PATCH = handleApi(async (request: Request) => {
       if (!valid) throw badRequest("Current password is incorrect");
       await tx.user.update({
         where: { id: session.userId },
-        data: { passwordHash: await hashPassword(body.newPassword) },
+        data: { passwordHash: await hashPassword(body.newPassword), sessionVersion: { increment: 1 } },
       });
     }
 
