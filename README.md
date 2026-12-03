@@ -17,6 +17,21 @@ A premium, modern, fully functional Next.js App Router website for a therapy and
 
 ---
 
+## Consultant fees
+
+`prisma/consultant-fees.json` holds current session fees in integer paise:
+Madhumati ₹1,650, Apoorva ₹1,600, Krutika ₹1,450, and Sharayu, Gauri,
+Shwetha, Ananya Sunil Nair and Ananya Saxena ₹1,300 each.
+
+Booking, team/service pricing and staff profiles read operational fees from
+PostgreSQL. After verifying the intended database target, run
+`npm run db:sync-consultant-fees` to apply these fees to existing profiles
+(including Madhumati's legacy slug) and their paid-service rate overrides.
+Netlify runs this command after roster setup on each deployment; it replaces
+any different rates saved for these consultants. The free introductory call
+stays free. Existing booking prices, payments and ledger history are preserved.
+The sync does not create or approve consultants or change service assignments.
+
 ## 🏗️ Backend Architecture
 
 ```

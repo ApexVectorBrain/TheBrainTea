@@ -7,6 +7,7 @@
  * Usage: node prisma/fix-madhumati-fee.js
  */
 const { PrismaClient } = require("@prisma/client");
+const consultantFees = require("./consultant-fees.json");
 
 const prisma = new PrismaClient();
 
@@ -15,7 +16,7 @@ const ACTIVE_SERVICE_SLUGS = [
   "couples-counseling",
   "career-academic-counselling",
 ];
-const FEE_MINOR = 180000;
+const FEE_MINOR = consultantFees["madhumati-dhumak"];
 const MADHUMATI_EMAIL = "psychologist.madhumati@gmail.com";
 
 async function main() {
@@ -35,7 +36,7 @@ async function main() {
   ]);
 
   console.log(
-    `Madhumati fee updated to ₹1,800: ${consultant.count} consultant row(s), ${services.count} service row(s).`,
+    `Madhumati fee updated to ₹${(FEE_MINOR / 100).toLocaleString("en-IN")}: ${consultant.count} consultant row(s), ${services.count} service row(s).`,
   );
 }
 

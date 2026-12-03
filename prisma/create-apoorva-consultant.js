@@ -8,6 +8,7 @@
  * email is replaced only after the consultant verifies her own address.
  */
 const { PrismaClient } = require("@prisma/client");
+const consultantFees = require("./consultant-fees.json");
 const bcrypt = require("bcryptjs");
 
 const prisma = new PrismaClient();
@@ -30,9 +31,9 @@ async function main() {
       slug,
       photo: "/team/apoorva-aggarwal.jpg",
       bio,
-      // No fee, service or schedule was supplied. Pending consultants are
-      // not bookable, and an admin must set these before approval.
-      feeMinor: 0,
+      // The session fee is configured; services and schedule still need
+      // admin setup before this pending consultant can be approved.
+      feeMinor: consultantFees[slug],
       status: "PENDING",
       isActive: false,
     } });
