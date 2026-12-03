@@ -9,6 +9,7 @@
  * Run with: npm run db:seed:fresh
  */
 const { PrismaClient } = require("@prisma/client");
+const consultantFees = require("./consultant-fees.json");
 const bcrypt = require("bcryptjs");
 const { newPublicConsultants } = require("./public-roster.json");
 
@@ -149,7 +150,7 @@ async function main() {
       name: "Madhumati Dhumak",
       slug: "madhumati-dhumak",
       bio: "Counselling psychologist offering compassionate, evidence-based support for individuals, couples, and families.",
-      feeMinor: 180000,
+      feeMinor: consultantFees["madhumati-dhumak"],
       status: "APPROVED",
       isActive: true,
       photo: "/team/madhumati-dhumak.jpg",
@@ -233,7 +234,7 @@ She believes therapy is not about “fixing” a person, but about creating the 
         slug: consultant.slug,
         bio: consultant.bio,
         photo: consultant.photo,
-        feeMinor: consultant.feeMinor ?? 150000,
+        feeMinor: consultantFees[consultant.slug],
         status: "APPROVED",
         isActive: true,
         services: { connect: [{ id: individualCounselling.id }] },

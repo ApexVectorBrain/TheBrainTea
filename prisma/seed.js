@@ -12,6 +12,7 @@
  * covered by tests).
  */
 const { PrismaClient } = require("@prisma/client");
+const consultantFees = require("./consultant-fees.json");
 const bcrypt = require("bcryptjs");
 
 const prisma = new PrismaClient();
@@ -221,7 +222,7 @@ async function main() {
       name: "Madhumati Dhumak",
       slug: "dr-madhumati-dhumak",
       bio: "Clinical psychologist with over 15 years of experience in mindfulness-based cognitive therapy and family counseling, guiding individuals through existential challenges, stress mitigation, and emotional stabilization.",
-      feeMinor: 180000,
+      feeMinor: consultantFees["madhumati-dhumak"],
       commissionBps: null, // platform default
       status: "APPROVED",
       // Real clinic portrait served from /public, not a stock photo.

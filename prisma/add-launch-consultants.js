@@ -7,6 +7,7 @@
  * never overwrite a consultant's later password change.
  */
 const { PrismaClient } = require("@prisma/client");
+const consultantFees = require("./consultant-fees.json");
 const bcrypt = require("bcryptjs");
 
 const prisma = new PrismaClient();
@@ -184,7 +185,7 @@ async function main() {
           name: consultant.name,
           bio: consultant.bio,
           photo: consultant.photo,
-          feeMinor: 150000,
+          feeMinor: consultantFees[consultant.slug],
           status: "APPROVED",
           isActive: true,
           services: { connect: [{ id: individual.id }] },
@@ -200,7 +201,7 @@ async function main() {
         slug: consultant.slug,
         bio: consultant.bio,
         photo: consultant.photo,
-        feeMinor: 150000,
+        feeMinor: consultantFees[consultant.slug],
         status: "APPROVED",
         isActive: true,
         services: { connect: [{ id: individual.id }] },
