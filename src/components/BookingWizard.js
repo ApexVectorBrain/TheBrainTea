@@ -389,12 +389,12 @@ export default function BookingWizard({ services = [], initialService = "" }) {
                       <input type="radio" name="consultant" value={c.id} checked={selectedConsultant?.id === c.id} onChange={() => setSelectedConsultant(c)} className="sr-only" />
                       {c.photo && <span className="h-16 w-16 shrink-0 overflow-hidden rounded-full border border-mist/30"><img src={c.photo} alt="" style={bookingPortraitStyle(c)} className="h-full w-full object-cover" /></span>}
                       <span className="min-w-0"><span className="block font-cormorant text-xl font-bold text-charcoal">{c.name}</span>
-                        <span className="block text-forest-slate text-sm leading-relaxed mt-1 line-clamp-2">{c.bio}</span>
+                        <span className="block text-forest-slate text-sm leading-relaxed mt-1 line-clamp-2">{profile?.summary || c.bio}</span>
                         {profile?.languages?.length > 0 && <span className="block text-sm mt-1">{profile.languages.join(", ")}</span>}
                         <span className="block text-forest-slate font-semibold text-sm mt-2">{rupees(selectedService?.slug === "free-15-minute-call" ? 0 : c.feeMinor)} / session</span>
                       </span>
                     </label>
-                    <details className="px-5 pb-4 text-sm"><summary className="cursor-pointer text-forest-slate font-semibold py-2">Read more</summary><p className="leading-relaxed">{c.bio}</p>{profile?.specialisations?.length > 0 && <p className="mt-2">Areas of focus: {profile.specialisations.join(", ")}</p>}<Link href={`/team#${c.slug}`} className="inline-flex min-h-[44px] items-center underline">View profile</Link></details>
+                    <details className="px-5 pb-4 text-sm"><summary className="cursor-pointer text-forest-slate font-semibold py-2">Read more</summary>{profile ? profile.intro.map((paragraph) => <p key={paragraph} className="mb-2 leading-relaxed">{paragraph}</p>) : <p className="leading-relaxed">{c.bio}</p>}{profile?.specialisations?.length > 0 && <p className="mt-2">Areas of focus: {profile.specialisations.join(", ")}</p>}<Link href={`/team#${profile?.slug || c.slug}`} className="inline-flex min-h-[44px] items-center underline">View profile</Link></details>
                   </article>;
                 })}
               </div>

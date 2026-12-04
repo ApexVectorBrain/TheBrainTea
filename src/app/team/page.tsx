@@ -105,9 +105,17 @@ export default async function TeamPage() {
                     ) : null}
 
                     <div className="max-w-2xl space-y-3 text-base leading-relaxed text-forest-slate md:text-lg">
-                      {member.intro.map((paragraph) => (
-                        <p key={paragraph}>{paragraph}</p>
-                      ))}
+                      <p>{member.summary}</p>
+                      <details className="text-base">
+                        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-teal-sage underline underline-offset-4">
+                          Read more about {member.name}
+                        </summary>
+                        <div className="space-y-3 pt-1">
+                          {member.intro.map((paragraph) => (
+                            <p key={paragraph}>{paragraph}</p>
+                          ))}
+                        </div>
+                      </details>
                     </div>
 
                     <div className="grid gap-5 border-t border-muted-sage/20 pt-5 sm:grid-cols-2">
