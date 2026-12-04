@@ -166,11 +166,6 @@ export const PATCH = handleApi(
     });
     if (!therapist) throw notFound("Consultant not found");
 
-    // Commission changes run through the journalled commission service.
-    if (body.commissionBps !== undefined) {
-      await setTherapistCommission(id, body.commissionBps, session);
-    }
-
     const assignedServiceIds = new Set(
       body.serviceIds ?? therapist.services.map((service) => service.id),
     );
@@ -179,6 +174,10 @@ export const PATCH = handleApi(
     }
 
     await prisma.$transaction(async (tx) => {
+      if (body.commissionBps !== undefined) {
+        await setTherapistCommission(id, body.commissionBps, session, tx);
+      }
+
       const data: Record<string, unknown> = {};
       if (body.name !== undefined) data.name = body.name;
       if (body.bio !== undefined) data.bio = body.bio;
