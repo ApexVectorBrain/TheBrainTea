@@ -53,40 +53,42 @@ export async function setTherapistCommission(
   therapistId: string,
   bps: number | null,
   session: Session,
+  tx: Prisma.TransactionClient,
 ): Promise<void> {
   if (bps !== null && !isValidCommissionBps(bps)) {
     throw badRequest("Commission must be an integer between 0 and 10000 bps");
   }
-  await prisma.$transaction(async (tx) => {
-    const therapist = await tx.therapist.findUnique({
-      where: { id: therapistId },
-    });
-    if (!therapist) throw notFound("Consultant not found");
-    await tx.therapist.update({
-      where: { id: therapistId },
-      data: { commissionBps: bps },
-    });
-    if (bps !== null) {
-      await tx.commissionSetting.create({
-        data: {
-          scope: "THERAPIST",
-          therapistId,
-          commissionBps: bps,
-          createdById: session.userId,
-        },
-      });
-    }
-    await recordAudit(
-      {
-        session,
-        action: "commission.set_override",
-        entityType: "Therapist",
-        entityId: therapistId,
-        detail: { commissionBps: bps },
-      },
-      tx,
-    );
+  const therapist = await tx.therapist.findUnique({
+    where: { id: therapistId },
+    select: { commissionBps: true },
   });
+  if (!therapist) throw notFound("Consultant not found");
+  if (therapist.commissionBps === bps) return;
+
+  await tx.therapist.update({
+    where: { id: therapistId },
+    data: { commissionBps: bps },
+  });
+  if (bps !== null) {
+    await tx.commissionSetting.create({
+      data: {
+        scope: "THERAPIST",
+        therapistId,
+        commissionBps: bps,
+        createdById: session.userId,
+      },
+    });
+  }
+  await recordAudit(
+    {
+      session,
+      action: "commission.set_override",
+      entityType: "Therapist",
+      entityId: therapistId,
+      detail: { commissionBps: bps },
+    },
+    tx,
+  );
 }
 
 /** Resolve the bps a new booking for this therapist should snapshot. */

@@ -13,7 +13,6 @@ type NotificationType =
   | "PAYMENT_APPROVED_CLIENT"
   | "PAYMENT_APPROVED_CONSULTANT"
   | "PAYMENT_DETAILS_ADMIN"
-  | "REMINDER_CLIENT"
   | "REMINDER_CONSULTANT"
   | string;
 
@@ -87,6 +86,7 @@ async function sendOnce(
   recipient: string,
   subject: string,
   html: string,
+  idempotencyKey?: string,
 ): Promise<boolean> {
   if (!configured()) {
     console.warn("email-notifications: Resend configuration is incomplete; skipping email");
@@ -102,12 +102,10 @@ async function sendOnce(
 
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    const response = await resend.emails.send({
-      from: process.env.RESEND_FROM_EMAIL!,
-      to: recipient,
-      subject,
-      html,
-    });
+    const response = await resend.emails.send(
+      { from: process.env.RESEND_FROM_EMAIL!, to: recipient, subject, html },
+      idempotencyKey ? { idempotencyKey } : undefined,
+    );
     if (response.error) throw new Error(response.error.message);
     if (response.data?.id) {
       await prisma.emailNotification.update({
@@ -231,29 +229,71 @@ export async function notifyMeetingLinkRecovered(bookingId: string) {
   );
 }
 
-export async function sendUpcomingReminders() {
-  const now = new Date();
-  // The scheduler runs every five minutes. This narrow window produces one
-  // reminder close to one hour before the appointment; EmailNotification's
-  // unique key prevents repeats when scheduler runs overlap or retry.
-  const fiftyFiveMinutes = new Date(now.getTime() + 55 * 60 * 1000);
-  const inOneHour = new Date(now.getTime() + 60 * 60 * 1000);
+const REMINDER_SCHEDULE = [
+  {
+    type: "REMINDER_CLIENT_24H",
+    recipient: "client",
+    minutesBefore: 24 * 60,
+    intro: "This is a reminder that your consultation is about 24 hours away.",
+  },
+  {
+    type: "REMINDER_CONSULTANT",
+    recipient: "consultant",
+    minutesBefore: 60,
+    intro: "This is a reminder that your consultation is coming up within the next hour.",
+  },
+  {
+    type: "REMINDER_CLIENT_1H",
+    recipient: "client",
+    minutesBefore: 60,
+    intro: "This is a reminder that your consultation starts in about one hour.",
+  },
+] as const;
+
+export async function sendUpcomingReminders(now = new Date()) {
+  const minute = 60_000;
+  // The five-minute job can run late or retry. Overlapping windows allow a
+  // second attempt while the email journal prevents duplicate delivery.
+  const windows = REMINDER_SCHEDULE.map((reminder) => ({
+    ...reminder,
+    dateTime: {
+      gt: new Date(now.getTime() + (reminder.minutesBefore - 10) * minute),
+      lte: new Date(now.getTime() + reminder.minutesBefore * minute),
+    },
+  }));
   const bookings = await prisma.booking.findMany({
     where: {
-      dateTime: { gt: fiftyFiveMinutes, lte: inOneHour },
       status: "CONFIRMED",
+      OR: windows.map(({ dateTime }) => ({ dateTime })),
     },
     select: { id: true },
   });
+  let sent = 0;
   for (const { id } of bookings) {
     const booking = await getBooking(id);
-    if (!booking) continue;
-    await sendAppointmentPair(
-      booking,
-      ["REMINDER_CLIENT", "REMINDER_CONSULTANT"],
-      `Reminder: ${booking.service.name} appointment`,
-      "This is a reminder that your consultation is coming up within the next hour.",
+    // Recheck the current appointment in case it changed after the scan.
+    if (booking?.status !== "CONFIRMED") continue;
+    const due = windows.filter(({ dateTime }) =>
+      booking.dateTime > dateTime.gt && booking.dateTime <= dateTime.lte,
     );
+    for (const reminder of due) {
+      const toClient = reminder.recipient === "client";
+      const recipient = toClient ? booking.client.email : booking.therapist.user?.email;
+      if (!recipient) continue;
+
+      // Rescheduling gives the client reminders for the new appointment time.
+      // Keep the existing consultant key so already-sent reminders stay claimed.
+      const type = toClient ? `${reminder.type}_${booking.dateTime.getTime()}` : reminder.type;
+      const delivered = await sendOnce(
+        booking.id,
+        type,
+        recipient,
+        `Reminder: ${booking.service.name} appointment`,
+        appointmentHtml(booking, reminder.intro),
+        `appointment-reminder:${booking.id}:${type}`,
+      );
+      if (delivered) sent += 1;
+    }
   }
-  return { candidates: bookings.length };
+  return { candidates: bookings.length, sent };
 }

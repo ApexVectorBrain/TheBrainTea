@@ -11,6 +11,6 @@ export default async function handler() {
   if (!response.ok) console.error(`send-appointment-reminders: HTTP ${response.status}`);
 }
 
-// Run in short intervals so the service can target the one-hour mark. The
-// database email journal ensures each appointment receives one reminder only.
+// Check the client and consultant reminder windows every five minutes.
+// The database journal deduplicates each reminder.
 export const config: Config = { schedule: "*/5 * * * *" };

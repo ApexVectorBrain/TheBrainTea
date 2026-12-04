@@ -178,7 +178,7 @@ export default function AdminConsultantsPage() {
         </h1>
         <p className="font-dmsans text-sm text-ink-muted">
           Roster, approval status, commission terms and live earning balances.
-          Platform default commission: <strong>{defaultBps / 100}%</strong>.
+          Default consultant share: <strong>{defaultBps / 100}%</strong>.
         </p>
       </div>
 
@@ -228,7 +228,7 @@ export default function AdminConsultantsPage() {
                   <th className="px-3 py-3">Consultant</th>
                   <th className="px-3 py-3">Status</th>
                   <th className="px-3 py-3 text-right">Session fee</th>
-                  <th className="px-3 py-3 text-right">Commission</th>
+                  <th className="px-3 py-3 text-right">Consultant share</th>
                   <th className="px-3 py-3 text-right">Bookings</th>
                   <th className="px-3 py-3 text-right">Earned</th>
                   <th className="px-3 py-3 text-right">Paid</th>
@@ -269,12 +269,20 @@ export default function AdminConsultantsPage() {
                       {formatINR(row.feeMinor)}
                     </td>
                     <td className="px-3 py-3.5 text-right tabular-nums text-ink">
-                      {row.effectiveCommissionBps / 100}%
-                      {row.commissionBps !== null && (
-                        <span className="ml-1 text-[10px] font-bold uppercase text-ocean">
-                          override
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        aria-label={`Edit commission for ${row.name}`}
+                        className="min-h-11 rounded px-1 font-semibold text-ocean-deep underline underline-offset-2"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setDetailId(row.id);
+                        }}
+                      >
+                        {row.effectiveCommissionBps / 100}% · Edit
+                      </button>
+                      <span className="block text-xs text-ink-muted">
+                        {row.commissionBps === null ? "Default" : "Custom"}
+                      </span>
                     </td>
                     <td className="px-3 py-3.5 text-right tabular-nums text-ink">
                       {row.totalBookings}
@@ -321,6 +329,7 @@ function ConsultantDetailModal({
   const [busy, setBusy] = useState(false);
   const [feeRupees, setFeeRupees] = useState("");
   const [commissionPct, setCommissionPct] = useState("");
+  const [commissionNotice, setCommissionNotice] = useState("");
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [servicePrices, setServicePrices] = useState<Record<string, string>>({});
   const [availability, setAvailability] = useState<AvailabilityDraft[]>([]);
@@ -373,10 +382,19 @@ function ConsultantDetailModal({
       if (!res.ok) throw new Error(data.error || "Update failed");
       await load();
       onChanged();
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Update failed");
+      return false;
     } finally {
       setBusy(false);
+    }
+  };
+
+  const saveCommission = async (commissionBps: number | null) => {
+    setCommissionNotice("");
+    if (await patch({ commissionBps })) {
+      setCommissionNotice(commissionBps === null ? "Default share restored." : "Consultant share saved.");
     }
   };
 
@@ -422,6 +440,60 @@ function ConsultantDetailModal({
             </div>
           </div>
 
+          <section aria-labelledby="consultant-commission-heading" className="space-y-3 border-y border-ocean/10 py-4">
+            <h3 id="consultant-commission-heading" className="text-sm font-semibold text-ocean-deep">
+              Consultant commission
+            </h3>
+            <p id="consultant-commission-help" className="text-sm text-ink-muted">
+              Current share: <strong>{c.effectiveCommissionBps / 100}%</strong>
+              {c.commissionBps === null ? " (default)." : " (custom)."} The clinic receives the rest.
+              Changes apply to new bookings only.
+            </p>
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveCommission(Math.round(Number(commissionPct) * 100));
+              }}
+            >
+              <Field label="Custom consultant share (%)">
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.01}
+                  required
+                  value={commissionPct}
+                  onChange={(event) => {
+                    setCommissionPct(event.target.value);
+                    setCommissionNotice("");
+                  }}
+                  placeholder={String(detail.defaultCommissionBps / 100)}
+                  aria-describedby="consultant-commission-help"
+                  className={inputClass}
+                />
+              </Field>
+              <button
+                type="submit"
+                disabled={busy || commissionPct === "" || Math.round(Number(commissionPct) * 100) === c.commissionBps}
+                className="min-h-11 rounded-full bg-ocean px-5 py-2.5 text-xs font-bold text-white shadow-surface-raised-sm disabled:opacity-40"
+              >
+                Save commission
+              </button>
+              {c.commissionBps !== null && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void saveCommission(null)}
+                  className="min-h-11 rounded-full border border-ocean/25 px-4 py-2.5 text-xs font-bold text-ocean-deep disabled:opacity-40"
+                >
+                  Use default ({detail.defaultCommissionBps / 100}%)
+                </button>
+              )}
+            </form>
+            {commissionNotice && <p role="status" className="text-sm text-emerald-700">{commissionNotice}</p>}
+          </section>
+
           {/* Earnings summary */}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
@@ -455,40 +527,14 @@ function ConsultantDetailModal({
                 className={inputClass}
               />
             </Field>
-            <Field
-              label={`Commission % (blank = default ${detail.defaultCommissionBps / 100}%)`}
-            >
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step={0.25}
-                value={commissionPct}
-                onChange={(e) => setCommissionPct(e.target.value)}
-                className={inputClass}
-                placeholder={`${detail.defaultCommissionBps / 100}`}
-              />
-            </Field>
             <button
               type="button"
               disabled={busy}
-              onClick={() =>
-                patch({
-                  feeRupees: Number(feeRupees),
-                  commissionBps:
-                    commissionPct.trim() === ""
-                      ? null
-                      : Math.round(Number(commissionPct) * 100),
-                })
-              }
+              onClick={() => patch({ feeRupees: Number(feeRupees) })}
               className="rounded-full bg-ocean px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-surface-raised-sm disabled:opacity-40"
             >
-              Save terms
+              Save session fee
             </button>
-            <p className="w-full text-[11px] italic text-ink-muted">
-              Rate changes only affect future bookings — historical bookings
-              keep their snapshotted commission.
-            </p>
           </div>
 
           {/* Services offered */}

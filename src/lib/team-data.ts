@@ -10,12 +10,14 @@ export interface TeamMember {
   specialisations: string[];
   languages?: string[];
   fee?: string;
+  summary: string;
   intro: string[];
 }
 
 export const TEAM: TeamMember[] = [
   {
     slug: "madhumati-dhumak",
+    summary: "Madhumati offers personalised, evidence-based therapy in a compassionate space, helping clients understand patterns and build healthier ways forward.",
     name: "Madhumati Dhumak",
     role: "Founder & Lead Counselling Psychologist",
     photo: "/team/madhumati-dhumak.jpg",
@@ -52,6 +54,7 @@ export const TEAM: TeamMember[] = [
   },
   {
     slug: "ananya-sunil-nair",
+    summary: "Ananya offers client-centred, trauma-informed counselling, adapting creative and integrative approaches to each person's needs and pace.",
     name: "Ananya Sunil Nair",
     role: "Counselling Psychologist",
     photo: "/team/ananya-sunil-nair.jpg",
@@ -76,6 +79,7 @@ export const TEAM: TeamMember[] = [
   },
   {
     slug: "ananya-saxena",
+    summary: "Ananya offers collaborative counselling in a warm, inclusive space, tailoring her approach to each client's experiences and needs.",
     name: "Ananya Saxena",
     role: "Counselling Psychologist",
     photo: "/team/ananya-saxena.jpg",
@@ -100,6 +104,7 @@ export const TEAM: TeamMember[] = [
   },
   {
     slug: "sharayu-harpale",
+    summary: "Sharayu combines evidence-based care with a collaborative approach, helping clients build coping skills and navigate life's challenges.",
     name: "Sharayu Harpale",
     role: "Clinical Psychologist",
     photo: "/team/sharayu-harpale.jpg",
@@ -123,6 +128,7 @@ export const TEAM: TeamMember[] = [
   },
   {
     slug: "gauri-ghorpade",
+    summary: "Gauri offers person-centred, trauma-informed therapy to support emotional wellbeing, relationships and meaningful personal growth.",
     name: "Gauri Ghorpade",
     role: "Counselling Psychologist",
     photo: "/team/gauri-ghorpade.png",
@@ -150,6 +156,7 @@ export const TEAM: TeamMember[] = [
   },
   {
     slug: "krutika-a-sonigra",
+    summary: "Krutika combines counselling with expressive arts to help individuals and couples navigate emotions, relationships and personal growth.",
     name: "Krutika A. Sonigra",
     role: "Counselling Psychologist",
     photo: "/team/krutika-a-sonigra.png",
@@ -176,6 +183,7 @@ export const TEAM: TeamMember[] = [
   },
   {
     slug: "shwetha-jayakrishnan",
+    summary: "Shwetha offers warm, collaborative counselling, helping clients navigate anxiety, relationships and emotional challenges with practical support.",
     name: "Shwetha Jayakrishnan",
     role: "Counselling Psychologist",
     photo: "/team/shwetha-jayakrishnan.png",
@@ -199,6 +207,7 @@ export const TEAM: TeamMember[] = [
   },
   {
     slug: "apoorva-aggarwal",
+    summary: "Dr. Apoorva offers holistic psychiatric care, combining medication, supportive counselling and lifestyle guidance according to each person's needs.",
     name: "Dr. Apoorva Aggarwal",
     role: "Consultant Psychiatrist",
     photo: "/team/apoorva-aggarwal.jpg",
