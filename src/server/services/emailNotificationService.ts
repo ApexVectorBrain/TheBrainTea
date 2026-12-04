@@ -243,10 +243,10 @@ const REMINDER_SCHEDULE = [
     intro: "This is a reminder that your consultation is coming up within the next hour.",
   },
   {
-    type: "REMINDER_CLIENT_30M",
+    type: "REMINDER_CLIENT_1H",
     recipient: "client",
-    minutesBefore: 30,
-    intro: "This is a reminder that your consultation starts in about 30 minutes.",
+    minutesBefore: 60,
+    intro: "This is a reminder that your consultation starts in about one hour.",
   },
 ] as const;
 
@@ -273,26 +273,27 @@ export async function sendUpcomingReminders(now = new Date()) {
     const booking = await getBooking(id);
     // Recheck the current appointment in case it changed after the scan.
     if (booking?.status !== "CONFIRMED") continue;
-    const reminder = windows.find(({ dateTime }) =>
+    const due = windows.filter(({ dateTime }) =>
       booking.dateTime > dateTime.gt && booking.dateTime <= dateTime.lte,
     );
-    if (!reminder) continue;
-    const toClient = reminder.recipient === "client";
-    const recipient = toClient ? booking.client.email : booking.therapist.user?.email;
-    if (!recipient) continue;
+    for (const reminder of due) {
+      const toClient = reminder.recipient === "client";
+      const recipient = toClient ? booking.client.email : booking.therapist.user?.email;
+      if (!recipient) continue;
 
-    // Rescheduling gives the client reminders for the new appointment time.
-    // Keep the existing consultant key so already-sent reminders stay claimed.
-    const type = toClient ? `${reminder.type}_${booking.dateTime.getTime()}` : reminder.type;
-    const delivered = await sendOnce(
-      booking.id,
-      type,
-      recipient,
-      `Reminder: ${booking.service.name} appointment`,
-      appointmentHtml(booking, reminder.intro),
-      `appointment-reminder:${booking.id}:${type}`,
-    );
-    if (delivered) sent += 1;
+      // Rescheduling gives the client reminders for the new appointment time.
+      // Keep the existing consultant key so already-sent reminders stay claimed.
+      const type = toClient ? `${reminder.type}_${booking.dateTime.getTime()}` : reminder.type;
+      const delivered = await sendOnce(
+        booking.id,
+        type,
+        recipient,
+        `Reminder: ${booking.service.name} appointment`,
+        appointmentHtml(booking, reminder.intro),
+        `appointment-reminder:${booking.id}:${type}`,
+      );
+      if (delivered) sent += 1;
+    }
   }
   return { candidates: bookings.length, sent };
 }

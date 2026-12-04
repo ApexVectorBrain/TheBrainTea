@@ -73,20 +73,25 @@ describe("appointment email reminders", () => {
     vi.restoreAllMocks();
   });
 
-  it("sends two client reminders and keeps the consultant's one-hour reminder", async () => {
-    for (const minutes of [1445, 1440, 1435, 60, 31, 30, 25, 0]) {
+  it("sends the one-hour reminder to both recipients and only clients get the day-before reminder", async () => {
+    for (const minutes of [1445, 1440, 1435]) {
+      await sendUpcomingReminders(minutesBefore(minutes));
+    }
+    expect(mocks.send.mock.calls.map(([mail]) => mail.to)).toEqual([client]);
+    expect(await sendUpcomingReminders(minutesBefore(60))).toEqual({ candidates: 1, sent: 2 });
+    for (const minutes of [55, 31, 30, 25, 0]) {
       await sendUpcomingReminders(minutesBefore(minutes));
     }
     expect(mocks.send.mock.calls.map(([mail]) => mail.to)).toEqual([client, consultant, client]);
     expect(mocks.send.mock.calls[0][0].html).toContain("about 24 hours away");
-    expect(mocks.send.mock.calls[2][0].html).toContain("about 30 minutes");
+    expect(mocks.send.mock.calls[2][0].html).toContain("about one hour");
   });
 
   it("skips appointments that are no longer confirmed or were moved out of the window", async () => {
     mocks.findUnique.mockResolvedValueOnce({ ...booking, status: "CANCELLED" });
-    await sendUpcomingReminders(minutesBefore(30));
+    await sendUpcomingReminders(minutesBefore(60));
     mocks.findUnique.mockResolvedValueOnce(confirmedBooking(new Date(start.getTime() + 60 * minute)));
-    await sendUpcomingReminders(minutesBefore(30));
+    await sendUpcomingReminders(minutesBefore(60));
     expect(mocks.send).not.toHaveBeenCalled();
   });
 
@@ -101,9 +106,18 @@ describe("appointment email reminders", () => {
 
   it("retries a failed send on the next poll using the same provider key", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.send.mockResolvedValueOnce({ error: { message: "Temporary failure" } });
-    expect(await sendUpcomingReminders(minutesBefore(30))).toEqual({ candidates: 1, sent: 0 });
-    expect(await sendUpcomingReminders(minutesBefore(25))).toEqual({ candidates: 1, sent: 1 });
-    expect(mocks.send.mock.calls[0][1]).toEqual(mocks.send.mock.calls[1][1]);
+    let firstClientAttempt = true;
+    mocks.send.mockImplementation(async ({ to }) => {
+      if (to === client && firstClientAttempt) {
+        firstClientAttempt = false;
+        return { error: { message: "Temporary failure" } };
+      }
+      return { data: { id: "email-1" } };
+    });
+    expect(await sendUpcomingReminders(minutesBefore(60))).toEqual({ candidates: 1, sent: 1 });
+    expect(await sendUpcomingReminders(minutesBefore(55))).toEqual({ candidates: 1, sent: 1 });
+    const clientAttempts = mocks.send.mock.calls.filter(([mail]) => mail.to === client);
+    expect(clientAttempts).toHaveLength(2);
+    expect(clientAttempts[0][1]).toEqual(clientAttempts[1][1]);
   });
 });
