@@ -84,6 +84,12 @@ export default function Footer() {
             >
               Book Appointment
             </Link>
+            <Link
+              href="/admin/login"
+              className="font-dmsans text-sm text-warm-sand/80 hover:text-warm-sand transition-colors"
+            >
+              Admin Portal
+            </Link>
           </nav>
         </div>
 
