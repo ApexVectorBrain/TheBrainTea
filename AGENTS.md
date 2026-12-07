@@ -194,6 +194,7 @@ Preserve these rules:
 
 ## UI and content sources
 
+- Keep the **Admin Portal** link to `/admin/login` permanently visible in the shared public footer's Quick Links on desktop and mobile, without session or environment conditions.
 - Reuse public primitives in `src/components/ui/` and staff primitives (`Panel`, `KpiCard`, `StatusPill`, `Modal`, `Pager`, `Field`, etc.) in `src/components/admin/ui.tsx`.
 - Staff charts are implemented in `src/components/admin/charts.tsx`; there is no separate chart-library layer. Shared reception scheduling/detail UI lives in `src/components/reception/bookings.tsx`; the leave dialog is `src/components/staff/ConsultantLeaveModal.tsx`.
 - Public styling uses warm sand, sage/teal, forest slate and ivory. Staff panels use ocean blue, panel ivory and raised/inset surfaces. Legacy color names deliberately map to current tokens. `data-panel` scopes staff focus/style behavior.
