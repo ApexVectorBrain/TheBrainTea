@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { track } from "@/components/MarketingAnalytics";
 import { TEAM } from "@/lib/team-data";
 import { bookingPortraitStyle } from "@/lib/booking-consultants";
+import { FREE_CALL_DESCRIPTION, FREE_CALL_SLUG } from "@/lib/site";
 
 // Service-first booking flow:
 //   1. Service   → what kind of session
@@ -231,7 +232,8 @@ export default function BookingWizard({ services = [], initialService = "" }) {
     }
   };
 
-  const fee = selectedService?.slug === "free-15-minute-call" ? 0 : selectedConsultant?.feeMinor ?? 0;
+  const isFreeCall = selectedService?.slug === FREE_CALL_SLUG;
+  const fee = isFreeCall ? 0 : selectedConsultant?.feeMinor ?? 0;
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -284,7 +286,7 @@ export default function BookingWizard({ services = [], initialService = "" }) {
               Select a Service
             </h2>
             <p className="text-forest-slate mb-6 text-sm">
-              Choose the kind of session you&apos;re looking for. Next, you will
+              Choose the service you&apos;re looking for. Next, you will
               pick the consultant who offers it.
             </p>
 
@@ -294,7 +296,7 @@ export default function BookingWizard({ services = [], initialService = "" }) {
             {initialService && !preselected && services.length > 0 && (
               <p className="text-terracotta text-sm italic bg-red-50 p-4 rounded-xl border border-red-100 mb-6">
                 The service you came here for isn&apos;t open for booking right
-                now. Please choose one of the sessions below.
+                now. Please choose one of the services below.
               </p>
             )}
 
@@ -322,7 +324,7 @@ export default function BookingWizard({ services = [], initialService = "" }) {
                           {service.name}
                         </h3>
                         <p className="text-forest-slate text-sm leading-relaxed mt-1">
-                          {service.description}
+                          {service.slug === FREE_CALL_SLUG ? FREE_CALL_DESCRIPTION : service.description}
                         </p>
                       </div>
                       <span className="text-xs text-forest-slate shrink-0 mt-1">
@@ -362,11 +364,13 @@ export default function BookingWizard({ services = [], initialService = "" }) {
               Choose Your Consultant
             </h2>
             <p className="text-forest-slate mb-6 text-sm">
-              These practitioners offer{" "}
-              <span className="font-semibold text-forest">
-                {selectedService?.name}
-              </span>
-              . Each sets their own session fee.
+              {isFreeCall ? FREE_CALL_DESCRIPTION : (
+                <>
+                  These practitioners offer{" "}
+                  <span className="font-semibold text-forest">{selectedService?.name}</span>.
+                  Each sets their own session fee.
+                </>
+              )}
             </p>
 
             {selectedService?.slug !== "free-15-minute-call" && services.some(service => service.slug === "free-15-minute-call") && <button type="button" onClick={() => { setSelectedService(services.find(service => service.slug === "free-15-minute-call")); setSelectedConsultant(null); setErrorMsg(""); }} className="mb-6 inline-flex min-h-[44px] items-center underline font-semibold text-forest-slate">Need help choosing? Book a free introductory call</button>}
@@ -391,7 +395,9 @@ export default function BookingWizard({ services = [], initialService = "" }) {
                       <span className="min-w-0"><span className="block font-cormorant text-xl font-bold text-charcoal">{c.name}</span>
                         <span className="block text-forest-slate text-sm leading-relaxed mt-1 line-clamp-2">{profile?.summary || c.bio}</span>
                         {profile?.languages?.length > 0 && <span className="block text-sm mt-1">{profile.languages.join(", ")}</span>}
-                        <span className="block text-forest-slate font-semibold text-sm mt-2">{rupees(selectedService?.slug === "free-15-minute-call" ? 0 : c.feeMinor)} / session</span>
+                        <span className="block text-forest-slate font-semibold text-sm mt-2">
+                          {isFreeCall ? "Free discovery call · ₹0" : `${rupees(c.feeMinor)} / session`}
+                        </span>
                       </span>
                     </label>
                     <details className="px-5 pb-4 text-sm"><summary className="cursor-pointer text-forest-slate font-semibold py-2">Read more</summary>{profile ? profile.intro.map((paragraph) => <p key={paragraph} className="mb-2 leading-relaxed">{paragraph}</p>) : <p className="leading-relaxed">{c.bio}</p>}{profile?.specialisations?.length > 0 && <p className="mt-2">Areas of focus: {profile.specialisations.join(", ")}</p>}<Link href={`/team#${profile?.slug || c.slug}`} className="inline-flex min-h-[44px] items-center underline">View profile</Link></details>
@@ -676,13 +682,13 @@ export default function BookingWizard({ services = [], initialService = "" }) {
                 Completing your booking
               </h3>
               <p className="text-sm text-forest-slate leading-relaxed mb-5">
-                {fee === 0 ? "Your free call will be scheduled without payment." : "Complete your booking to see the next step for payment or confirmation."}
+                {isFreeCall ? "Your free call will be scheduled without payment." : "Complete your booking to see the next step for payment or confirmation."}
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row justify-between gap-4 pt-6 border-t border-mist/20">
               <span className="text-xs text-forest-slate leading-relaxed max-w-sm">
-                * Note: Sessions can be cancelled up to 48 hours, or rescheduled
+                * Note: Bookings can be cancelled up to 48 hours, or rescheduled
                 up to 24 hours, before slot start.
               </span>
               <button
@@ -691,7 +697,7 @@ export default function BookingWizard({ services = [], initialService = "" }) {
                 disabled={isSubmitting}
                 className="bg-forest hover:bg-terracotta text-warm-white font-medium px-8 py-4 rounded-full transition-colors disabled:opacity-50 min-w-[200px] shadow-sm hover:shadow-md"
               >
-                {isSubmitting ? "Submitting..." : fee === 0 ? "Book free call" : "Continue"}
+                {isSubmitting ? "Submitting..." : isFreeCall ? "Book free call" : "Continue"}
               </button>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { FREE_CALL_SLUG } from "@/lib/site";
 import { badRequest, handleApi, notFound } from "@/server/http";
 import { orderBookingConsultants } from "@/lib/booking-consultants";
 
@@ -42,7 +43,7 @@ export const GET = handleApi(async (request: Request) => {
   const consultants = orderBookingConsultants(
     consultantRows.map(({ serviceRates, ...consultant }) => ({
       ...consultant,
-      feeMinor: serviceRates[0]?.feeMinor ?? consultant.feeMinor,
+      feeMinor: service.slug === FREE_CALL_SLUG ? 0 : serviceRates[0]?.feeMinor ?? consultant.feeMinor,
     })),
   );
 
