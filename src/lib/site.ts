@@ -1,5 +1,8 @@
 export const SITE_NAME = "The Brain Tea";
 export const SITE_TAGLINE = "A space to unwind and heal";
+export const FREE_CALL_SLUG = "free-15-minute-call";
+export const FREE_CALL_DESCRIPTION =
+  "A free 15-minute introductory call to ask questions, share what you’re looking for, and discuss the next step before booking a counselling session.";
 
 /**
  * Legal / merchant identity. Used across the policy pages that payment

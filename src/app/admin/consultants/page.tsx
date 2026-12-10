@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { formatINR, formatDate, formatDateTime, titleCase } from "@/lib/format";
+import { FREE_CALL_SLUG } from "@/lib/site";
 import { TEAM } from "@/lib/team-data";
 import {
   ErrorNote,
@@ -399,6 +400,7 @@ function ConsultantDetailModal({
   };
 
   const c = detail?.consultant;
+  const paidServices = c?.services.filter((service) => service.slug !== FREE_CALL_SLUG) ?? [];
 
   return (
     <Modal title="Consultant Profile" onClose={onClose} wide>
@@ -597,7 +599,7 @@ function ConsultantDetailModal({
               Service pricing
             </h4>
             <p className="mb-3 text-[11px] italic text-ink-muted">
-              Set the price this consultant charges for each assigned service.
+              Set the price for paid services. The discovery call is fixed at ₹0.
               These prices apply only to new bookings; completed and existing
               appointments retain their recorded amount.
             </p>
@@ -606,43 +608,54 @@ function ConsultantDetailModal({
                 Assign services above before setting their prices.
               </p>
             ) : (
-              <div className="space-y-3">
+              <form
+                className="space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (busy || paidServices.length === 0) return;
+                  void patch({
+                    servicePrices: paidServices.map((service) => ({
+                      serviceId: service.id,
+                      feeRupees: Number(servicePrices[service.id] ?? service.feeMinor / 100),
+                    })),
+                  });
+                }}
+              >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {c.services.map((service) => (
                     <Field key={service.id} label={`${service.name} (₹)`}>
-                      <input
-                        type="number"
-                        min={1}
-                        step={1}
-                        value={servicePrices[service.id] ?? String(service.feeMinor / 100)}
-                        onChange={(event) =>
-                          setServicePrices((current) => ({
-                            ...current,
-                            [service.id]: event.target.value,
-                          }))
-                        }
-                        className={inputClass}
-                        aria-label={`${service.name} price in rupees`}
-                      />
+                      {service.slug === FREE_CALL_SLUG ? (
+                        <input className={inputClass} value="0" readOnly />
+                      ) : (
+                        <input
+                          type="number"
+                          min={0.01}
+                          step={0.01}
+                          required
+                          value={servicePrices[service.id] ?? String(service.feeMinor / 100)}
+                          onChange={(event) =>
+                            setServicePrices((current) => ({
+                              ...current,
+                              [service.id]: event.target.value,
+                            }))
+                          }
+                          className={inputClass}
+                          aria-label={`${service.name} price in rupees`}
+                        />
+                      )}
                     </Field>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    patch({
-                      servicePrices: c.services.map((service) => ({
-                        serviceId: service.id,
-                        feeRupees: Number(servicePrices[service.id] ?? service.feeMinor / 100),
-                      })),
-                    })
-                  }
-                  className="min-h-11 rounded-full bg-ocean px-5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-surface-raised-sm disabled:opacity-40"
-                >
-                  Save service prices
-                </button>
-              </div>
+                {paidServices.length > 0 && (
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="min-h-11 rounded-full bg-ocean px-5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-surface-raised-sm disabled:opacity-40"
+                  >
+                    Save service prices
+                  </button>
+                )}
+              </form>
             )}
           </div>
 

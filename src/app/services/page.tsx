@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Clock, Laptop, MapPin } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { formatServiceDuration } from "@/lib/format";
+import { FREE_CALL_DESCRIPTION, FREE_CALL_SLUG } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -200,7 +201,7 @@ export default async function Services() {
     title: s.name,
     duration: formatServiceDuration(s.slug, s.durationMinutes),
     formats: formatLabels(s.availability),
-    description: s.description,
+    description: s.slug === FREE_CALL_SLUG ? FREE_CALL_DESCRIPTION : s.description,
     image: s.image || FALLBACK_IMAGE,
   }));
 
@@ -211,7 +212,12 @@ export default async function Services() {
   const pricingPlans = dbServices.flatMap(service => {
     const fees = consultants.filter(c => c.services.some(s => s.id === service.id))
       .map(c => c.serviceRates.find(r => r.serviceId === service.id)?.feeMinor ?? c.feeMinor);
-    return fees.length ? [{ type: service.name, price: `₹${((service.slug === "free-15-minute-call" ? 0 : Math.min(...fees)) / 100).toLocaleString("en-IN")}` }] : [];
+    const isFreeCall = service.slug === FREE_CALL_SLUG;
+    return fees.length ? [{
+      type: service.name,
+      price: `₹${((isFreeCall ? 0 : Math.min(...fees)) / 100).toLocaleString("en-IN")}`,
+      isFreeCall,
+    }] : [];
   });
 
   return (
@@ -290,7 +296,7 @@ export default async function Services() {
                   >
                     <Image
                       src={service.image}
-                      alt={`${service.title} - Session image`}
+                      alt={service.title}
                       fill
                       sizes="(max-width: 1024px) 100vw, 35vw"
                       className="object-cover transition-transform duration-700 hover:scale-105"
@@ -337,7 +343,7 @@ export default async function Services() {
                         href={`/book?service=${encodeURIComponent(service.slug)}`}
                         className="inline-flex items-center gap-2 bg-teal-sage hover:bg-forest-slate text-warm-sand text-sm font-semibold px-8 py-3.5 rounded-full hover:shadow-lg transition-all btn-shimmer"
                       >
-                        Book This Session
+                        {service.slug === FREE_CALL_SLUG ? "Book Free Discovery Call" : "Book This Session"}
                       </Link>
                     </div>
                   </div>
@@ -412,7 +418,7 @@ export default async function Services() {
                   {plan.price}
                 </p>
                 <p className="text-xs text-forest-slate/70 mt-1 font-dmsans">
-                  Starting price / session
+                  {plan.isFreeCall ? "Free discovery call" : "Starting price / session"}
                 </p>
               </div>
             ))}

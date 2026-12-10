@@ -155,7 +155,7 @@ export default async function BookingConfirmedPage({ searchParams }) {
         {/* Guidelines */}
         <div className="text-left font-dmsans text-xs text-sage leading-relaxed border-t border-mist/20 pt-6 w-full">
           <h4 className="font-bold text-charcoal mb-2">
-            Important Session Guidelines:
+            {isFreeCall ? "Before your discovery call" : "Important session guidelines"}
           </h4>
           <ul className="list-disc pl-5 space-y-1">
             {booking.paymentStatus !== "PAID" && (
@@ -166,10 +166,11 @@ export default async function BookingConfirmedPage({ searchParams }) {
                 Reception records that payment.
               </li>
             )}
-            <li>
-              Please arrive 10 minutes prior to your scheduled time to settle
-              into the clinical sanctuary.
-            </li>
+            {isFreeCall ? (
+              <li>If you haven&apos;t received a meeting link, contact the clinic before your call.</li>
+            ) : (
+              <li>Please arrive 10 minutes before your scheduled time.</li>
+            )}
             <li>
               To cancel without penalty, please contact support at least{" "}
               <strong>48 hours</strong> in advance. To reschedule without
@@ -177,8 +178,8 @@ export default async function BookingConfirmedPage({ searchParams }) {
               in advance.
             </li>
             <li>
-              WhatsApp reminders with session logs will be sent 24 hours and 1
-              hour before start.
+              For confirmed bookings, email reminders are sent around 24 hours
+              and one hour before the start time.
             </li>
           </ul>
         </div>

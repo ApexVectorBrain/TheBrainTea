@@ -143,7 +143,7 @@ Reuse domain/services for business rules and multi-record mutations. Direct Pris
 Preserve these rules:
 
 1. **Money is integer paise.** Fields ending in `Minor` are not rupees. Convert at input/display boundaries. `commissionBps` is basis points; the current split treats it as the **consultant's share**, with the platform receiving the remainder. Current domain bounds are 0–10000 and the fallback default is 3000. Do not copy the README's older 30–35% restriction.
-2. **Bookings freeze economics.** Public pricing uses `TherapistServiceRate.feeMinor` when present, otherwise `Therapist.feeMinor`. `Service.priceMinor` is indicative. Later price/commission changes must not rewrite existing booking snapshots.
+2. **Bookings freeze economics.** Public pricing uses `TherapistServiceRate.feeMinor` when present, otherwise `Therapist.feeMinor`. `Service.priceMinor` is indicative. The free discovery call is fixed at ₹0 regardless of either rate. Later price/commission changes must not rewrite existing booking snapshots.
 3. **Ledger history is append-only in normal operations.** Refunds/corrections add reversal postings. Derive balances from entries; do not maintain competing revenue counters or patch payment flags without ledger/history changes.
 4. **Preserve transactional concurrency controls.** Booking creation/rescheduling uses consultant-scoped PostgreSQL advisory locks and overlap checks; `BookingSlot` additionally has a unique `(therapistId, startAt)` constraint. Payments use conditional status updates (compare-and-swap) to post once. Refund preparation and payout creation use row locks; payout settlement is also guarded. Do not replace these with unguarded read-then-write logic.
 5. **Use the state machine.** Main statuses are `PENDING`, `AWAITING_PAYMENT`, `CONFIRMED`, `COMPLETED`, `CANCELLED`, `NO_SHOW`, `REFUND_PENDING`, `REFUNDED`. Consult the actual transition table; this is not a single linear sequence. Keep history, slot ownership, and denormalized `paymentStatus` consistent.
@@ -176,7 +176,7 @@ Preserve these rules:
 - Each therapist connects their own Google account from the therapist UI. OAuth connect/callback routes and `googleCalendarService.ts` manage signed state, encrypted tokens, event/Meet creation and reconnect recovery for future paid confirmed bookings missing links.
 - Booking/payment services invoke Calendar and Resend side effects outside core booking transactions. Rescheduling/cancellation also syncs/deletes existing events. Keep notification claim/retry behavior when changing these calls.
 - `EmailNotification` claims are created before sending; failed sends remove the claim for retry. Templates and the client/consultant recipient pair are centralized in `emailNotificationService.ts`.
-- Netlify checks confirmed appointments every **5 minutes**. Clients get email reminders around **24 hours** and **one hour** before their appointment, and consultants also get the one-hour reminder. Each reminder can be picked up during the ten minutes after its target time. Client reminders are tracked separately for each appointment start time so rescheduled appointments get updated reminders. Payment reconciliation runs every **10 minutes**. Equivalent external schedulers must POST to the protected cron routes if deployed elsewhere.
+- Netlify checks confirmed appointments every **5 minutes**. Clients get email reminders around **24 hours** and **one hour** before their appointment, and consultants also get the one-hour reminder. Each reminder can be picked up during the ten minutes after its target time. Client reminders are tracked separately for each appointment start time so rescheduled appointments get updated reminders. Payment reconciliation runs every **10 minutes**. Both Netlify schedulers call the site's primary URL from the function context and reject redirects. Cross-origin redirects strip their authorization header. Equivalent external schedulers must POST directly to the protected cron routes on the primary domain.
 - Internship uploads are PDFs up to 10 MiB, checked by filename, MIME and `%PDF-` signature, then stored as database bytes. Admin resume downloads use attachment/nosniff headers. Preserve these checks and access controls.
 
 ## Authentication and data boundaries
@@ -228,7 +228,7 @@ There is no committed `.env.example`. Configure the variables below locally; nev
 | `DATABASE_URL`, `DIRECT_URL` | Prisma PostgreSQL connection and direct schema-management connection. |
 | `NEXTAUTH_SECRET`, `ENCRYPTION_KEY` | Session/OAuth signing and encrypted stored data. |
 | `PAYMENT_PROVIDER` | `manual` by default; `phonepe` selects online checkout. |
-| `APP_BASE_URL`, `CRON_SECRET` | Payment redirects, Google OAuth callback URL and scheduled endpoint authentication. |
+| `APP_BASE_URL`, `CRON_SECRET` | Payment redirects, Google OAuth callback URL, fallback origin for scheduled jobs, and scheduled endpoint authentication. |
 | `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_SECRET`, `PHONEPE_CLIENT_VERSION`, `PHONEPE_ENV` | PhonePe credentials/version and sandbox/production selection. |
 | `PHONEPE_WEBHOOK_USERNAME`, `PHONEPE_WEBHOOK_PASSWORD` | Webhook verification. |
 | `PHONEPE_BASE_URL`, `PHONEPE_AUTH_BASE_URL` | Optional provider endpoint overrides, also used by adapter tests. |

@@ -64,7 +64,15 @@ describe("BookingWizard step 1 — service selection", () => {
       initialService: "individual-counselling",
     });
     expect(html).toContain("Choose Your Consultant");
+    expect(html).toContain("Each sets their own session fee.");
     expect(html).not.toContain("No services are open for booking");
+  });
+
+  it("explains the free call when booked via a direct link", () => {
+    const call = { ...service, slug: "free-15-minute-call", name: "Free 15-minute call", durationMinutes: 15 };
+    const html = render({ services: [call], initialService: call.slug });
+    expect(html).toContain("A free 15-minute introductory call");
+    expect(html).not.toContain("Each sets their own session fee.");
   });
 });
 

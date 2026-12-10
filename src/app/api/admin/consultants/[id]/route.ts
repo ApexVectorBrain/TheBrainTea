@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { handleApi, notFound, parseBody, requireAdmin } from "@/server/http";
+import { FREE_CALL_SLUG } from "@/lib/site";
+import { badRequest, handleApi, notFound, parseBody, requireAdmin } from "@/server/http";
 import { consultantBalance } from "@/server/services/ledgerService";
 import {
   getDefaultCommissionBps,
@@ -90,8 +91,8 @@ export const GET = handleApi(
         serviceRates: undefined,
         services: therapist.services.map((service) => ({
           ...service,
-          feeMinor: rates.get(service.id) ?? therapist.feeMinor,
-          hasCustomRate: rates.has(service.id),
+          feeMinor: service.slug === FREE_CALL_SLUG ? 0 : rates.get(service.id) ?? therapist.feeMinor,
+          hasCustomRate: service.slug !== FREE_CALL_SLUG && rates.has(service.id),
         })),
         effectiveCommissionBps: therapist.commissionBps ?? defaultBps,
       },
@@ -122,7 +123,7 @@ const patchSchema = z.object({
     .array(
       z.object({
         serviceId: z.string().min(1),
-        feeRupees: z.number().positive(),
+        feeRupees: z.number().nonnegative(),
       }),
     )
     .optional(),
@@ -171,6 +172,20 @@ export const PATCH = handleApi(
     );
     if (body.servicePrices?.some((price) => !assignedServiceIds.has(price.serviceId))) {
       throw notFound("A price can only be set for a service assigned to this consultant");
+    }
+
+    if (body.servicePrices?.length) {
+      const freeCall = await prisma.service.findUnique({
+        where: { slug: FREE_CALL_SLUG },
+        select: { id: true },
+      });
+      for (const price of body.servicePrices) {
+        if (price.serviceId === freeCall?.id) {
+          if (price.feeRupees !== 0) throw badRequest("The discovery call must stay free");
+        } else if (price.feeRupees < 0.01) {
+          throw badRequest("Enter a price above ₹0 for each paid service");
+        }
+      }
     }
 
     await prisma.$transaction(async (tx) => {
