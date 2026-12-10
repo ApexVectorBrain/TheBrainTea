@@ -176,7 +176,7 @@ Preserve these rules:
 - Each therapist connects their own Google account from the therapist UI. OAuth connect/callback routes and `googleCalendarService.ts` manage signed state, encrypted tokens, event/Meet creation and reconnect recovery for future paid confirmed bookings missing links.
 - Booking/payment services invoke Calendar and Resend side effects outside core booking transactions. Rescheduling/cancellation also syncs/deletes existing events. Keep notification claim/retry behavior when changing these calls.
 - `EmailNotification` claims are created before sending; failed sends remove the claim for retry. Templates and the client/consultant recipient pair are centralized in `emailNotificationService.ts`.
-- Netlify checks confirmed appointments every **5 minutes**. Clients get email reminders around **24 hours** and **one hour** before their appointment, and consultants also get the one-hour reminder. Each reminder can be picked up during the ten minutes after its target time. Client reminders are tracked separately for each appointment start time so rescheduled appointments get updated reminders. Payment reconciliation runs every **10 minutes**. Equivalent external schedulers must POST to the protected cron routes if deployed elsewhere.
+- Netlify checks confirmed appointments every **5 minutes**. Clients get email reminders around **24 hours** and **one hour** before their appointment, and consultants also get the one-hour reminder. Each reminder can be picked up during the ten minutes after its target time. Client reminders are tracked separately for each appointment start time so rescheduled appointments get updated reminders. Payment reconciliation runs every **10 minutes**. Both Netlify schedulers call the site's primary URL from the function context and reject redirects. Cross-origin redirects strip their authorization header. Equivalent external schedulers must POST directly to the protected cron routes on the primary domain.
 - Internship uploads are PDFs up to 10 MiB, checked by filename, MIME and `%PDF-` signature, then stored as database bytes. Admin resume downloads use attachment/nosniff headers. Preserve these checks and access controls.
 
 ## Authentication and data boundaries
@@ -228,7 +228,7 @@ There is no committed `.env.example`. Configure the variables below locally; nev
 | `DATABASE_URL`, `DIRECT_URL` | Prisma PostgreSQL connection and direct schema-management connection. |
 | `NEXTAUTH_SECRET`, `ENCRYPTION_KEY` | Session/OAuth signing and encrypted stored data. |
 | `PAYMENT_PROVIDER` | `manual` by default; `phonepe` selects online checkout. |
-| `APP_BASE_URL`, `CRON_SECRET` | Payment redirects, Google OAuth callback URL and scheduled endpoint authentication. |
+| `APP_BASE_URL`, `CRON_SECRET` | Payment redirects, Google OAuth callback URL, fallback origin for scheduled jobs, and scheduled endpoint authentication. |
 | `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_SECRET`, `PHONEPE_CLIENT_VERSION`, `PHONEPE_ENV` | PhonePe credentials/version and sandbox/production selection. |
 | `PHONEPE_WEBHOOK_USERNAME`, `PHONEPE_WEBHOOK_PASSWORD` | Webhook verification. |
 | `PHONEPE_BASE_URL`, `PHONEPE_AUTH_BASE_URL` | Optional provider endpoint overrides, also used by adapter tests. |
