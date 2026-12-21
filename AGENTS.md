@@ -156,7 +156,7 @@ Preserve these rules:
 ### Public and staff booking
 
 1. `/book` reads active services offered by at least one active, approved consultant; it accepts `?service=<slug>` for preselection.
-2. `BookingWizard.js` asks `/api/consultants` for service-specific consultants/rates, then `/api/bookings/available-slots` for a date. `src/lib/booking-consultants.ts` controls preferred ordering and portrait framing.
+2. `BookingWizard.js` asks `/api/consultants` for service-specific consultants/rates, then `/api/bookings/available-slots` for a date. `src/lib/booking-consultants.ts` controls ordering and portrait framing and identifies Krutika as online-only. The public wizard, staff scheduling form, confirmation page, and appointment emails use that rule for her bookings, including discovery calls.
 3. POST `/api/bookings` validates client details/consent and clinic time, then calls `createBooking`. The service checks offerings, working hours, leave and overlaps, upserts the client, and snapshots price/commission.
 4. With `PAYMENT_PROVIDER=manual` (the default), the booking begins `PENDING`/`UNPAID`, has no payment expiry, and returns no online checkout. Any other registered provider begins `AWAITING_PAYMENT` with a 30-minute TTL and attempts checkout after the transaction commits.
 5. **Both paths currently create a BookingSlot immediately.** Comments in booking/payment services that say public requests never hold slots are stale. Expired online reservations are released lazily and by reconciliation.

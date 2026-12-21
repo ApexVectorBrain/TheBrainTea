@@ -28,6 +28,10 @@ function normalized(value?: string) {
   return value?.trim().toLocaleLowerCase("en-IN") ?? "";
 }
 
+export function isOnlineOnlyConsultant(slug?: string) {
+  return slug === "krutika-a-sonigra";
+}
+
 function matchesBookingPriority(
   consultant: NamedConsultant,
   aliases: readonly string[],

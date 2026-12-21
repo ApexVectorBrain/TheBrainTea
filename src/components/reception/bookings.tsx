@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isOnlineOnlyConsultant } from "@/lib/booking-consultants";
 import {
   formatINR,
   formatDate,
@@ -841,7 +842,7 @@ export function ScheduleModal({
               <option value="">Select consultant…</option>
               {bookable.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {c.name}{isOnlineOnlyConsultant(c.slug) && " (Online only)"}
                 </option>
               ))}
             </select>

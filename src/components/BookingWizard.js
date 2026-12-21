@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { track } from "@/components/MarketingAnalytics";
 import { TEAM } from "@/lib/team-data";
-import { bookingPortraitStyle } from "@/lib/booking-consultants";
+import { bookingPortraitStyle, isOnlineOnlyConsultant } from "@/lib/booking-consultants";
 import { FREE_CALL_DESCRIPTION, FREE_CALL_SLUG } from "@/lib/site";
 
 // Service-first booking flow:
@@ -234,6 +234,7 @@ export default function BookingWizard({ services = [], initialService = "" }) {
 
   const isFreeCall = selectedService?.slug === FREE_CALL_SLUG;
   const fee = isFreeCall ? 0 : selectedConsultant?.feeMinor ?? 0;
+  const onlineOnly = isOnlineOnlyConsultant(selectedConsultant?.slug);
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -392,7 +393,10 @@ export default function BookingWizard({ services = [], initialService = "" }) {
                     <label className={`p-5 cursor-pointer flex gap-4 rounded-xl focus-within:ring-2 focus-within:ring-ocean ${selectedConsultant?.id === c.id ? "ring-2 ring-forest bg-warm-white" : "hover:bg-warm-white"}`}>
                       <input type="radio" name="consultant" value={c.id} checked={selectedConsultant?.id === c.id} onChange={() => setSelectedConsultant(c)} className="sr-only" />
                       {c.photo && <span className="h-16 w-16 shrink-0 overflow-hidden rounded-full border border-mist/30"><img src={c.photo} alt="" style={bookingPortraitStyle(c)} className="h-full w-full object-cover" /></span>}
-                      <span className="min-w-0"><span className="block font-cormorant text-xl font-bold text-charcoal">{c.name}</span>
+                      <span className="min-w-0">
+                        <span className="block font-cormorant text-xl font-bold text-charcoal">
+                          {c.name}{isOnlineOnlyConsultant(c.slug) && " (Online only)"}
+                        </span>
                         <span className="block text-forest-slate text-sm leading-relaxed mt-1 line-clamp-2">{profile?.summary || c.bio}</span>
                         {profile?.languages?.length > 0 && <span className="block text-sm mt-1">{profile.languages.join(", ")}</span>}
                         <span className="block text-forest-slate font-semibold text-sm mt-2">
@@ -429,7 +433,7 @@ export default function BookingWizard({ services = [], initialService = "" }) {
               ← Back to Consultants
             </button>
             <h2 className="font-cormorant text-3xl font-semibold text-charcoal mb-6 border-b border-mist/20 pb-2">
-              Schedule with {displayConsultantName(selectedConsultant?.name)}
+              Schedule with {displayConsultantName(selectedConsultant?.name)}{onlineOnly && " (Online only)"}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start mb-8">
@@ -648,7 +652,7 @@ export default function BookingWizard({ services = [], initialService = "" }) {
                   Consultant
                 </span>
                 <span className="text-sm font-bold text-charcoal">
-                  {displayConsultantName(selectedConsultant?.name)}
+                  {displayConsultantName(selectedConsultant?.name)}{onlineOnly && " (Online only)"}
                 </span>
               </div>
               <div className="flex justify-between items-center border-b border-mist/10 pb-3">

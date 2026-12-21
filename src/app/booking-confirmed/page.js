@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import BookingConversion from "@/components/BookingConversion";
+import { isOnlineOnlyConsultant } from "@/lib/booking-consultants";
 import { CONTACT_PHONE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export default async function BookingConfirmedPage({ searchParams }) {
   }
 
   const isFreeCall = booking.service.slug === "free-15-minute-call";
+  const onlineOnly = isOnlineOnlyConsultant(booking.therapist.slug);
   const isConfirmed = booking.status === "CONFIRMED" && booking.paymentStatus === "PAID";
   const formattedDate = new Date(booking.dateTime).toLocaleDateString("en-IN", {
     weekday: "long",
@@ -103,7 +105,7 @@ export default async function BookingConfirmedPage({ searchParams }) {
               Practitioner
             </span>
             <span className="text-charcoal font-semibold text-right break-words">
-              {practitionerName}
+              {practitionerName}{onlineOnly && " (Online only)"}
             </span>
           </div>
 
@@ -166,7 +168,12 @@ export default async function BookingConfirmedPage({ searchParams }) {
                 Reception records that payment.
               </li>
             )}
-            {isFreeCall ? (
+            {onlineOnly ? (
+              <li>
+                Join at your scheduled time using the Google Meet link from the
+                clinic. If you need joining details, contact us at {CONTACT_PHONE}.
+              </li>
+            ) : isFreeCall ? (
               <li>If you haven&apos;t received a meeting link, contact the clinic before your call.</li>
             ) : (
               <li>Please arrive 10 minutes before your scheduled time.</li>

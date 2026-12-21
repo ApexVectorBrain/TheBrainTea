@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { isOnlineOnlyConsultant } from "@/lib/booking-consultants";
 import { prisma } from "@/lib/db";
 import {
   ensureBookingMeeting,
@@ -65,18 +66,25 @@ async function getBooking(bookingId: string) {
 
 function appointmentHtml(booking: NonNullable<BookingEmail>, intro: string): string {
   const status = appointmentStatus(booking);
+  const onlineOnly = isOnlineOnlyConsultant(booking.therapist.slug);
+  const joinInstructions = onlineOnly
+    ? "Join using this Google Meet link at the appointment time:"
+    : "If you decide to meet online, join using this Google Meet link at the appointment time:";
+  const missingLinkInstructions = onlineOnly
+    ? "Contact the clinic if you need joining details."
+    : "<strong>Online option:</strong> A Google Meet link will be included once the appointment is approved. The consultant must first connect their Google Calendar in the consultant portal.";
   return `<p>${escapeHtml(intro)}</p>
     <h2>Appointment details</h2>
     <p><strong>Status:</strong> ${status}</p>
     <p><strong>Client:</strong> ${escapeHtml(booking.client.name)}<br />
-    <strong>Consultant:</strong> ${escapeHtml(booking.therapist.name)}<br />
+    <strong>Consultant:</strong> ${escapeHtml(booking.therapist.name)}${onlineOnly ? " (Online only)" : ""}<br />
     <strong>Service:</strong> ${escapeHtml(booking.service.name)}<br />
     <strong>When:</strong> ${formatDateTime(booking.dateTime)} (${TIME_ZONE})<br />
     <strong>Duration:</strong> ${booking.durationMinutes} minutes</p>
     ${booking.meetingUrl
-      ? `<p>If you decide to meet online, join using this Google Meet link at the appointment time:<br />
+      ? `<p>${joinInstructions}<br />
     <a href="${escapeHtml(booking.meetingUrl)}">${escapeHtml(booking.meetingUrl)}</a></p>`
-      : `<p><strong>Online option:</strong> A Google Meet link will be included once the appointment is approved. The consultant must first connect their Google Calendar in the consultant portal.</p>`}
+      : `<p>${missingLinkInstructions}</p>`}
     <p>The Brain Tea</p>`;
 }
 
