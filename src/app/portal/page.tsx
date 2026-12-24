@@ -7,7 +7,7 @@ import PrototypeBanner from "../../components/PrototypeBanner";
 
 const MOCK_UPCOMING = {
   service: "Individual Counselling",
-  therapist: "Madhumati Dhumak",
+  therapist: "Example Consultant",
   date: "Fri, 12 Jul 2026",
   time: "4:30 PM",
   mode: "Online",

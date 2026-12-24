@@ -35,7 +35,7 @@ const staggerContainer = {
   },
 };
 
-export default function Home() {
+export default function Home({ showFounder }: { showFounder: boolean }) {
   const whatsappNumber = "919309833817";
   const message =
     "Hello! I'd like to book an appointment at The Brain Tea. Could you please let me know your availability?";
@@ -153,8 +153,8 @@ export default function Home() {
                 {/* The hero uses its own portrait so the Founder’s Note image
                     remains independent. */}
                 <Image
-                  src="/team/madhumati-hero.png"
-                  alt="Madhumati Dhumak - Lead Counselling Psychologist"
+                  src={showFounder ? "/team/madhumati-hero.png" : "/team/office.jpg"}
+                  alt={showFounder ? "Madhumati Dhumak - Lead Counselling Psychologist" : "The Brain Tea counselling space"}
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 35vw"
@@ -422,7 +422,7 @@ export default function Home() {
       </section>
 
       {/* SECTION 5: FOUNDER'S NOTE */}
-      <section className="py-16 md:py-24 bg-warm-sand relative">
+      {showFounder && <section className="py-16 md:py-24 bg-warm-sand relative">
         <div className="max-w-7xl mx-auto px-6 md:px-12 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Left Column: Portrait in Arch Frame */}
@@ -523,7 +523,7 @@ export default function Home() {
             />
           </svg>
         </div>
-      </section>
+      </section>}
 
       {/* SECTION 5: TESTIMONIALS (EDITORIAL PULL-QUOTES ON WARM WHITE) */}
       <section className="py-20 md:py-28 bg-warm-white text-forest-slate relative overflow-hidden">
@@ -537,7 +537,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-6 md:px-12 relative z-10 pt-12">
           {/* Testimonial Magazine Pull-Quotes */}
           <div className="max-w-4xl mx-auto space-y-14 md:space-y-20">
-            {testimonials.slice(0, 3).map((t) => (
+            {testimonials.filter((t) => showFounder || !t.quote.includes("Madhumati")).slice(0, 3).map((t) => (
               <div
                 key={t.author}
                 className="text-center border-b border-muted-sage/20 pb-16 last:border-0 last:pb-0"

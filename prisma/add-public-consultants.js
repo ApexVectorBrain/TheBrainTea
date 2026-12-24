@@ -49,9 +49,10 @@ async function main() {
   for (const consultant of newPublicConsultants) {
     const existing = await prisma.therapist.findUnique({
       where: { slug: consultant.slug },
-      select: { id: true },
+      select: { id: true, status: true },
     });
     if (existing) {
+      if (existing.status === "ARCHIVED") continue;
       if (consultant.exclusiveServiceSlug === "individual-counselling") {
         await prisma.therapist.update({
           where: { id: existing.id },

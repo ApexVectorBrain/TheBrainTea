@@ -58,7 +58,7 @@ model Therapist {
   bio           String
   feeMinor      Int // default session fee in paise
   slug          String                  @unique
-  // "PENDING" | "APPROVED" | "SUSPENDED" — controls bookability and payouts
+  // "PENDING" | "APPROVED" | "SUSPENDED" | "ARCHIVED" — controls public visibility and bookability
   status        String                  @default("APPROVED")
   isActive      Boolean                 @default(true)
   // Per-consultant commission override in basis points (e.g. 3200 = 32%).

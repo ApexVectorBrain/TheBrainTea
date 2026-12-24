@@ -1,6 +1,7 @@
-export const WORKING_WINDOW_MINUTES = 5 * 60;
 export const SESSION_MINUTES = 50;
 export const SLOT_INTERVAL_MINUTES = 60;
+const FREE_CALL_MINUTES = 15;
+const LEGACY_WINDOW_MINUTES = 5 * 60;
 
 export interface WorkingWindow {
   startTime: string;
@@ -26,71 +27,64 @@ export function minutesToTime(value: number): string {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
-/** New schedules are same-day, exactly five-hour working windows. */
+/** Working windows can have any length within the same day. */
 export function workingWindowError(window: WorkingWindow): string | null {
   const start = timeToMinutes(window.startTime);
   const end = timeToMinutes(window.endTime);
   if (start === null || end === null) return "Use a valid time in HH:MM format";
-  if (end - start !== WORKING_WINDOW_MINUTES) {
-    return "Each working day must be exactly 5 hours";
-  }
+  if (end <= start) return "End time must be after start time on the same day";
   return null;
 }
 
-/**
- * Expands a five-hour window into five 50-minute sessions, one hour apart
- * from the exact configured start minute.
- * Legacy rows (one row per session) are returned unchanged during migration.
- */
-export function generateSlots(window: WorkingWindow): GeneratedSlot[] {
-  const start = timeToMinutes(window.startTime);
-  const end = timeToMinutes(window.endTime);
-  if (start === null || end === null || end <= start) return [];
-
-  if (end - start === WORKING_WINDOW_MINUTES) {
-    return Array.from({ length: 5 }, (_, index) => {
-      const slotStart = start + index * SLOT_INTERVAL_MINUTES;
-      return {
-        startTime: minutesToTime(slotStart),
-        endTime: minutesToTime(slotStart + SESSION_MINUTES),
-      };
-    });
+/** Resolve a configured window, retaining the previous interpretation of legacy multi-row days. */
+export function resolveWorkingWindow(windows: WorkingWindow[]): WorkingWindow | null {
+  if (windows.length === 1) {
+    return workingWindowError(windows[0]) ? null : windows[0];
   }
 
-  // Compatibility for the old representation, which stored each slot row.
-  if (end - start >= SESSION_MINUTES && end - start <= SLOT_INTERVAL_MINUTES) {
-    return [
-      {
-        startTime: window.startTime,
-        endTime: minutesToTime(start + SESSION_MINUTES),
-      },
-    ];
-  }
-  return [];
-}
-
-/**
- * Reads a day's rows as one schedule. New data contains one five-hour window;
- * legacy data contained several individual slot rows, which are migrated in
- * memory to a continuous five-hour window from the earliest valid start.
- */
-export function generateSlotsForWindows(
-  windows: WorkingWindow[],
-): GeneratedSlot[] {
-  const configuredWindow = windows.find(
-    (window) => !workingWindowError(window),
-  );
-  if (configuredWindow) return generateSlots(configuredWindow);
+  const legacyWindow = windows.find((window) => {
+    const start = timeToMinutes(window.startTime);
+    const end = timeToMinutes(window.endTime);
+    return start !== null && end !== null && end - start === LEGACY_WINDOW_MINUTES;
+  });
+  if (legacyWindow) return legacyWindow;
 
   const earliestStart = windows
     .map((window) => timeToMinutes(window.startTime))
     .filter((value): value is number => value !== null)
     .sort((a, b) => a - b)[0];
-  if (earliestStart === undefined || earliestStart > 18 * 60 + 59) return [];
-  return generateSlots({
+  if (earliestStart === undefined || earliestStart + LEGACY_WINDOW_MINUTES >= 24 * 60) {
+    return null;
+  }
+  return {
     startTime: minutesToTime(earliestStart),
-    endTime: minutesToTime(earliestStart + WORKING_WINDOW_MINUTES),
-  });
+    endTime: minutesToTime(earliestStart + LEGACY_WINDOW_MINUTES),
+  };
+}
+
+function generateWindowSlots(
+  window: WorkingWindow,
+  duration: number,
+  interval: number,
+): GeneratedSlot[] {
+  if (workingWindowError(window)) return [];
+  const start = timeToMinutes(window.startTime)!;
+  const end = timeToMinutes(window.endTime)!;
+  const slots: GeneratedSlot[] = [];
+  for (let time = start; time + duration <= end; time += interval) {
+    slots.push({ startTime: minutesToTime(time), endTime: minutesToTime(time + duration) });
+  }
+  return slots;
+}
+
+/** Generate 50-minute sessions at hourly intervals from the configured start. */
+export function generateSlots(window: WorkingWindow): GeneratedSlot[] {
+  return generateWindowSlots(window, SESSION_MINUTES, SLOT_INTERVAL_MINUTES);
+}
+
+export function generateSlotsForWindows(windows: WorkingWindow[]): GeneratedSlot[] {
+  const window = resolveWorkingWindow(windows);
+  return window ? generateSlots(window) : [];
 }
 
 /** True when a proposed session touches any part of the normal duty window. */
@@ -100,29 +94,19 @@ export function sessionOverlapsWorkingHours(
   windows: WorkingWindow[],
 ): boolean {
   const sessionStart = timeToMinutes(startTime);
-  const firstSlot = generateSlotsForWindows(windows)[0];
-  const windowStart = firstSlot ? timeToMinutes(firstSlot.startTime) : null;
-  if (sessionStart === null || windowStart === null || durationMinutes <= 0) {
-    return false;
-  }
-  const sessionEnd = sessionStart + durationMinutes;
-  const windowEnd = windowStart + WORKING_WINDOW_MINUTES;
-  return sessionStart < windowEnd && sessionEnd > windowStart;
+  const window = resolveWorkingWindow(windows);
+  if (sessionStart === null || !window || durationMinutes <= 0) return false;
+  const windowStart = timeToMinutes(window.startTime)!;
+  const windowEnd = timeToMinutes(window.endTime)!;
+  return sessionStart < windowEnd && sessionStart + durationMinutes > windowStart;
 }
 
-export function isGeneratedSlotStart(
-  startTime: string,
-  windows: WorkingWindow[],
-): boolean {
-  return generateSlotsForWindows(windows).some(
-    (slot) => slot.startTime === startTime,
-  );
+export function isGeneratedSlotStart(startTime: string, windows: WorkingWindow[]): boolean {
+  return generateSlotsForWindows(windows).some((slot) => slot.startTime === startTime);
 }
 
-/** Fifteen-minute starts within the same configured five-hour window. */
+/** Generate quarter-hour calls that fit within the configured window. */
 export function generateFreeCallSlots(windows: WorkingWindow[]): GeneratedSlot[] {
-  const first = generateSlotsForWindows(windows)[0];
-  const start = first ? timeToMinutes(first.startTime) : null;
-  if (start === null) return [];
-  return Array.from({ length: 20 }, (_, i) => ({ startTime: minutesToTime(start + i * 15), endTime: minutesToTime(start + (i + 1) * 15) }));
+  const window = resolveWorkingWindow(windows);
+  return window ? generateWindowSlots(window, FREE_CALL_MINUTES, FREE_CALL_MINUTES) : [];
 }
