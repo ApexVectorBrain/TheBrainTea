@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { FREE_CALL_SLUG } from "@/lib/site";
 import { badRequest, handleApi, notFound } from "@/server/http";
 import { orderBookingConsultants } from "@/lib/booking-consultants";
+import { getTeamMemberBySlug } from "@/lib/team-data";
+import { canonicalTeamSlug } from "@/lib/team-slug";
 
 // Public consultant directory for the booking flow. Given a service slug,
 // returns the APPROVED, active consultants who offer that service, with the
@@ -41,10 +43,17 @@ export const GET = handleApi(async (request: Request) => {
       orderBy: { name: "asc" },
     });
   const consultants = orderBookingConsultants(
-    consultantRows.map(({ serviceRates, ...consultant }) => ({
-      ...consultant,
-      feeMinor: service.slug === FREE_CALL_SLUG ? 0 : serviceRates[0]?.feeMinor ?? consultant.feeMinor,
-    })),
+    consultantRows.map(({ serviceRates, ...consultant }) => {
+      const profile = getTeamMemberBySlug(canonicalTeamSlug(consultant.slug));
+      return {
+        ...consultant,
+        feeMinor: service.slug === FREE_CALL_SLUG ? 0 : serviceRates[0]?.feeMinor ?? consultant.feeMinor,
+        summary: profile?.summary,
+        intro: profile?.intro ?? [],
+        languages: profile?.languages ?? [],
+        specialisations: profile?.specialisations ?? [],
+      };
+    }),
   );
 
   return NextResponse.json({

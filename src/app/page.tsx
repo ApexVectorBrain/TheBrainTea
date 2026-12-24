@@ -1,4 +1,7 @@
 import HomeClient from "./HomeClient";
+import { getPublicTeam } from "@/server/services/publicTeamService";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Therapist in Pune, Aundh | The Brain Tea Counselling",
@@ -7,6 +10,7 @@ export const metadata = {
   openGraph: { url: "/", images: [{ url: "/social-share.jpg", width: 1200, height: 630 }] },
 };
 
-export default function HomePage() {
-  return <HomeClient />;
+export default async function HomePage() {
+  const team = await getPublicTeam().catch(() => []);
+  return <HomeClient showFounder={team.some((member) => member.slug === "madhumati-dhumak")} />;
 }

@@ -168,10 +168,11 @@ async function main() {
 
   const createdNames = [];
   for (const consultant of CONSULTANTS) {
-    const { user } = await userFor(consultant);
     const existing = await prisma.therapist.findUnique({
       where: { slug: consultant.slug },
     });
+    if (existing?.status === "ARCHIVED") continue;
+    const { user } = await userFor(consultant);
 
     if (existing && existing.userId && existing.userId !== user.id) {
       throw new Error(`${consultant.name}'s profile is already linked to another login.`);
@@ -186,10 +187,12 @@ async function main() {
           bio: consultant.bio,
           photo: consultant.photo,
           feeMinor: consultantFees[consultant.slug],
-          status: "APPROVED",
-          isActive: true,
           services: { connect: [{ id: individual.id }] },
         },
+      });
+      await prisma.therapist.updateMany({
+        where: { id: existing.id, status: { not: "ARCHIVED" } },
+        data: { status: "APPROVED", isActive: true },
       });
       continue;
     }

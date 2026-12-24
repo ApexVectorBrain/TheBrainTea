@@ -13,11 +13,7 @@ import {
   Panel,
   StatusPill,
 } from "@/components/admin/ui";
-import {
-  minutesToTime,
-  timeToMinutes,
-  workingWindowError,
-} from "@/server/domain/workingHours";
+import { resolveWorkingWindow } from "@/server/domain/workingHours";
 
 interface ConsultantRow {
   id: string;
@@ -117,20 +113,12 @@ function availabilityDrafts(
         endTime: "16:00",
       };
     }
-    const validSingleWindow =
-      dayRows.length === 1 && !workingWindowError(first);
-    const parsedStart = timeToMinutes(first.startTime);
-    const startMinutes =
-      parsedStart !== null && parsedStart <= 18 * 60 + 59
-        ? parsedStart
-        : 11 * 60;
+    const window = resolveWorkingWindow(dayRows);
     return {
       dayOfWeek,
       enabled: true,
-      startTime: minutesToTime(startMinutes),
-      endTime: validSingleWindow
-        ? first.endTime
-        : minutesToTime(startMinutes + 5 * 60),
+      startTime: window?.startTime ?? first.startTime,
+      endTime: window?.endTime ?? first.endTime,
     };
   });
 }
@@ -141,6 +129,7 @@ export default function AdminConsultantsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [newSlug, setNewSlug] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [creating, setCreating] = useState(false);
@@ -219,6 +208,10 @@ export default function AdminConsultantsPage() {
         title="Practice Roster"
         subtitle="Balances are derived from the immutable financial ledger."
       >
+        <button type="button" onClick={() => setShowArchived(!showArchived)}
+          className="mb-4 rounded-full border border-ocean/20 px-4 py-2 text-xs font-semibold text-ocean-deep">
+          {showArchived ? "Show current roster" : "Show archived (" + rows.filter((row) => row.status === "ARCHIVED").length + ")"}
+        </button>
         {loading ? (
           <LoadingRow label="Loading consultants..." />
         ) : (
@@ -237,7 +230,7 @@ export default function AdminConsultantsPage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {rows.filter((row) => (row.status === "ARCHIVED") === showArchived).map((row) => (
                   <tr
                     key={row.id}
                     onClick={() => setDetailId(row.id)}
@@ -419,7 +412,16 @@ function ConsultantDetailModal({
             </div>
             <div className="flex items-center gap-2">
               <StatusPill status={c.status} />
-              {c.status !== "APPROVED" && (
+              {c.status === "ARCHIVED" ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => patch({ status: "PENDING" })}
+                  className="rounded-full bg-ocean px-4 py-2 text-xs font-bold uppercase tracking-wider text-white disabled:opacity-40"
+                >
+                  Restore to pending
+                </button>
+              ) : c.status !== "APPROVED" && (
                 <button
                   type="button"
                   disabled={busy}
@@ -437,6 +439,20 @@ function ConsultantDetailModal({
                   className="rounded-full border border-red-200 px-4 py-2 text-xs font-bold uppercase tracking-wider text-red-700 transition-colors hover:bg-red-50 disabled:opacity-40"
                 >
                   Suspend
+                </button>
+              )}
+              {c.status !== "ARCHIVED" && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (window.confirm("Remove this profile from the website and booking roster? Existing appointments and financial history will be retained.")) {
+                      if (await patch({ status: "ARCHIVED" })) onClose();
+                    }
+                  }}
+                  className="rounded-full border border-red-200 px-4 py-2 text-xs font-bold uppercase tracking-wider text-red-700 hover:bg-red-50 disabled:opacity-40"
+                >
+                  Remove profile
                 </button>
               )}
             </div>
@@ -495,6 +511,10 @@ function ConsultantDetailModal({
             </form>
             {commissionNotice && <p role="status" className="text-sm text-emerald-700">{commissionNotice}</p>}
           </section>
+
+          {c.status === "ARCHIVED" && (
+            <p className="text-sm text-ink-muted">Restoring a curated profile makes its biography visible again. Approval is required for booking.</p>
+          )}
 
           {/* Earnings summary */}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -665,9 +685,9 @@ function ConsultantDetailModal({
               Weekly working hours
             </h4>
             <p className="mb-3 text-[11px] italic text-ink-muted">
-              Enable each working day and enter one 5-hour window. The booking
-              page creates five 50-minute sessions from the exact start time,
-              with 10-minute breaks.
+              Enable each working day and enter its start and end times. The
+              booking page creates 50-minute sessions at hourly intervals that
+              fit within the selected hours.
             </p>
             <div className="space-y-2">
               {availability.map((row, index) => (
@@ -700,19 +720,10 @@ function ConsultantDetailModal({
                       disabled={!row.enabled}
                       onChange={(e) => {
                         const startTime = e.target.value;
-                        const startMinutes = timeToMinutes(startTime);
                         setAvailability((current) =>
                           current.map((item, i) =>
                             i === index
-                              ? {
-                                  ...item,
-                                  startTime,
-                                  endTime:
-                                    startMinutes !== null &&
-                                    startMinutes + 5 * 60 < 24 * 60
-                                      ? minutesToTime(startMinutes + 5 * 60)
-                                      : item.endTime,
-                                }
+                              ? { ...item, startTime }
                               : item,
                           ),
                         );

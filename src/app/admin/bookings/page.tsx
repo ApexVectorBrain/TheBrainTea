@@ -657,7 +657,7 @@ function ScheduleModal({
               Flexible / overtime time
             </label>
             <p className="text-xs text-ink-muted">
-              Only use this for a free time outside the normal five-hour shift.
+              Only use this for a free time outside normal consultant working hours.
             </p>
           </div>
           <Field label="Session fee (₹)">

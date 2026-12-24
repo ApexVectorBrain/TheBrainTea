@@ -804,7 +804,7 @@ export function ScheduleModal({
                 [
                   "overtime",
                   "Extra hours / overtime",
-                  "Book any free time outside the five-hour shift.",
+                  "Book any free time outside the consultant's normal working hours.",
                 ],
               ] as const
             ).map(([mode, label, help]) => (

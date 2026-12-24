@@ -112,7 +112,7 @@ const patchSchema = z.object({
   bio: z.string().min(1).max(5000).optional(),
   photo: httpUrl.nullable().optional(),
   feeRupees: z.number().positive().optional(),
-  status: z.enum(["PENDING", "APPROVED", "SUSPENDED"]).optional(),
+  status: z.enum(["PENDING", "APPROVED", "SUSPENDED", "ARCHIVED"]).optional(),
   // null clears the override back to the platform default
   commissionBps: z.number().int().min(0).max(10000).nullable().optional(),
   // Full replacement set of the services this consultant offers.

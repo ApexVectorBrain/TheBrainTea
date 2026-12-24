@@ -4,7 +4,8 @@ import { Languages, Sparkles } from "lucide-react";
 import Container from "@/components/ui/Container";
 import Badge from "@/components/ui/Badge";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { TEAM } from "@/lib/team-data";
+import { buildPublicTeam } from "@/lib/public-team";
+import { canonicalTeamSlug } from "@/lib/team-slug";
 import { prisma } from "@/lib/db";
 import { formatINR } from "@/lib/format";
 import { SITE_TAGLINE } from "@/lib/site";
@@ -19,10 +20,10 @@ export const dynamic = "force-dynamic";
 
 export default async function TeamPage() {
   const consultants = await prisma.therapist.findMany({
-    where: { status: "APPROVED", isActive: true },
-    select: { slug: true, feeMinor: true, services: { where: { isActive: true }, select: { id: true, name: true, slug: true } }, serviceRates: { select: { serviceId: true, feeMinor: true } } },
+    select: { slug: true, name: true, bio: true, photo: true, status: true, isActive: true, feeMinor: true, services: { where: { isActive: true }, select: { id: true, name: true, slug: true } }, serviceRates: { select: { serviceId: true, feeMinor: true } } },
   });
-  const bySlug = new Map<string, { feeMinor: number; services: { id: string; name: string; slug: string }[]; serviceRates: { serviceId: string; feeMinor: number }[] }>(consultants.map(c => [c.slug.replace(/^dr-madhumati-dhumak$/, "madhumati-dhumak"), c]));
+  const team = buildPublicTeam(consultants);
+  const bySlug = new Map<string, { feeMinor: number; services: { id: string; name: string; slug: string }[]; serviceRates: { serviceId: string; feeMinor: number }[] }>(consultants.filter(c => c.status === "APPROVED" && c.isActive).map(c => [canonicalTeamSlug(c.slug), c]));
   return (
     <div className="min-h-screen bg-ivory font-dmsans">
       <section className="pt-36 pb-20">
@@ -40,7 +41,7 @@ export default async function TeamPage() {
       </section>
 
       <section className="pb-24">
-        {TEAM.map((member, index) => {
+        {team.map((member, index) => {
           const imageFirst = index % 2 === 0;
           const consultant = bySlug.get(member.slug);
           return (
@@ -60,7 +61,7 @@ export default async function TeamPage() {
                         : "lg:order-2 lg:col-span-5"
                     }`}
                   >
-                    <Image
+                    {member.photo ? <Image
                       src={member.photo}
                       alt={`${member.name}, ${member.role} at The Brain Tea`}
                       fill
@@ -69,7 +70,7 @@ export default async function TeamPage() {
                       style={{
                         objectPosition: member.photoPosition ?? "50% 50%",
                       }}
-                    />
+                    /> : <div className="flex h-full items-center justify-center font-cormorant text-7xl text-forest-slate">{member.name.split(" ").map(part => part[0]).join("")}</div>}
                   </div>
 
                   <div
@@ -79,7 +80,7 @@ export default async function TeamPage() {
                         : "lg:order-1 lg:col-span-7"
                     }`}
                   >
-                    {index === 0 ? <Badge tone="ocean">Founder</Badge> : null}
+                    {member.slug === "madhumati-dhumak" ? <Badge tone="ocean">Founder</Badge> : null}
                     <div>
                       <h2 className="font-cormorant text-4xl font-semibold leading-tight text-forest-slate md:text-5xl">
                         {member.name}

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { track } from "@/components/MarketingAnalytics";
-import { TEAM } from "@/lib/team-data";
+import { canonicalTeamSlug } from "@/lib/team-slug";
 import { bookingPortraitStyle, isOnlineOnlyConsultant } from "@/lib/booking-consultants";
 import { FREE_CALL_DESCRIPTION, FREE_CALL_SLUG } from "@/lib/site";
 
@@ -388,7 +388,7 @@ export default function BookingWizard({ services = [], initialService = "" }) {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
                 {consultants.map((c) => {
-                  const profile = TEAM.find(member => member.slug === c.slug || (member.slug === "madhumati-dhumak" && c.slug === "dr-madhumati-dhumak"));
+                  const profile = c;
                   return <article key={c.id} className="rounded-xl border border-mist/40 bg-warm-white/50">
                     <label className={`p-5 cursor-pointer flex gap-4 rounded-xl focus-within:ring-2 focus-within:ring-ocean ${selectedConsultant?.id === c.id ? "ring-2 ring-forest bg-warm-white" : "hover:bg-warm-white"}`}>
                       <input type="radio" name="consultant" value={c.id} checked={selectedConsultant?.id === c.id} onChange={() => setSelectedConsultant(c)} className="sr-only" />
@@ -404,7 +404,7 @@ export default function BookingWizard({ services = [], initialService = "" }) {
                         </span>
                       </span>
                     </label>
-                    <details className="px-5 pb-4 text-sm"><summary className="cursor-pointer text-forest-slate font-semibold py-2">Read more</summary>{profile ? profile.intro.map((paragraph) => <p key={paragraph} className="mb-2 leading-relaxed">{paragraph}</p>) : <p className="leading-relaxed">{c.bio}</p>}{profile?.specialisations?.length > 0 && <p className="mt-2">Areas of focus: {profile.specialisations.join(", ")}</p>}<Link href={`/team#${profile?.slug || c.slug}`} className="inline-flex min-h-[44px] items-center underline">View profile</Link></details>
+                    <details className="px-5 pb-4 text-sm"><summary className="cursor-pointer text-forest-slate font-semibold py-2">Read more</summary>{profile.intro?.length ? profile.intro.map((paragraph) => <p key={paragraph} className="mb-2 leading-relaxed">{paragraph}</p>) : <p className="leading-relaxed">{c.bio}</p>}{profile?.specialisations?.length > 0 && <p className="mt-2">Areas of focus: {profile.specialisations.join(", ")}</p>}<Link href={`/team#${canonicalTeamSlug(c.slug)}`} className="inline-flex min-h-[44px] items-center underline">View profile</Link></details>
                   </article>;
                 })}
               </div>

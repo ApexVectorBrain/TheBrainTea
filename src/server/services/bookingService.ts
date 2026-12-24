@@ -741,7 +741,7 @@ export async function scheduleAdminBooking(input: ScheduleAdminBookingInput) {
       sessionOverlapsWorkingHours(startTime, service.durationMinutes, windows)
     ) {
       throw badRequest(
-        "Overtime must be outside the consultant's five-hour working window",
+        "Overtime must be outside the consultant's working hours",
       );
     }
     await assertNoOverlappingBooking(
